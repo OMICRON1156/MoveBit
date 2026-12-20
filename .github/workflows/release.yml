@@ -133,7 +133,7 @@ jobs:
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
           name: 动弹动弹 MoveBit ${{ steps.meta.outputs.tag }}
-          prerelease: ${{ startsWith(steps.meta.outputs.tag, 'v0.') }}
+          prerelease: false
           draft: false
           files: |
             dist-release/MoveBit-*-win-x64-Setup.exe
