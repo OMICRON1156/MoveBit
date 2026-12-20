@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/OMICRON1156/MoveBit/releases">
-    <img src="https://img.shields.io/badge/版本-v0.1.0-F26D7D?style=flat-square" alt="版本 v0.1.0" />
+    <img src="https://img.shields.io/badge/版本-v0.2.0-F26D7D?style=flat-square" alt="版本 v0.2.0" />
   </a>
   <img src="https://img.shields.io/badge/平台-Windows%2010%2F11%20%7C%20macOS-1B6FE0?style=flat-square" alt="支持 Windows 与 macOS" />
   <img src="https://img.shields.io/badge/识别方式-100%25%20本地离线%20AI-2A9D8F?style=flat-square" alt="100% 本地离线 AI" />
@@ -99,15 +99,15 @@
 
 | 你的电脑 | 下载哪个 | 说明 |
 | :--- | :--- | :--- |
-| **Windows（Intel / AMD 64 位）** | [MoveBit-0.1.0-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.1.0/MoveBit-0.1.0-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
-| **Windows（ARM64）** | [MoveBit-0.1.0-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.1.0/MoveBit-0.1.0-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
-| **macOS（M 系列芯片）** | [MoveBit-0.1.0-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.1.0/MoveBit-0.1.0-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
-| **macOS（英特尔芯片）** | [MoveBit-0.1.0-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.1.0/MoveBit-0.1.0-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
+| **Windows（Intel / AMD 64 位）** | [MoveBit-0.2.0-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
+| **Windows（ARM64）** | [MoveBit-0.2.0-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
+| **macOS（M 系列芯片）** | [MoveBit-0.2.0-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
+| **macOS（英特尔芯片）** | [MoveBit-0.2.0-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
 
 > [!TIP]
 > **首次打开被系统拦截了？别慌，正常现象！**
 > - **Windows 弹出蓝色「Windows 已保护你的电脑」**：点 **「更多信息」→「仍要运行」** 就行。
-> - **macOS 提示「无法验证开发者」或「已损坏，无法打开」**：把 `MoveBit.app` 拖进「应用程序」后，打开「终端」粘贴下面这行回车，一劳永逸解除封印：
+> - **macOS 提示「无法验证开发者」或「已损坏，无法打开」**：安装包已内置本地自签名，把 `MoveBit.app` 拖进「应用程序」后，打开「终端」粘贴下面这行回车解除下载隔离即可一劳永逸正常打开：
 >   ```bash
 >   xattr -cr /Applications/MoveBit.app
 >   ```
@@ -135,7 +135,7 @@
 完全可以。软件内置无摄像头倒计时跟练模式，而且即使开启摄像头，也支持在「设置 → 镜头声音」里把预览画面设为模糊或极简轮廓，既能识别动作又不露脸。
 
 **Q：软件后续会支持鸿蒙电脑（HarmonyOS PC）或 Linux 吗？**
-当前 `v0.1.0` 优先保证 Windows 与 macOS 的完整体验，后续会视反馈逐步探索更多桌面平台。欢迎在 [Issues](https://github.com/OMICRON1156/MoveBit/issues) 里提需求或反馈任何使用上的小毛病。
+当前版本优先保证 Windows 与 macOS 的完整体验，后续会视反馈逐步探索更多桌面平台。欢迎在 [Issues](https://github.com/OMICRON1156/MoveBit/issues) 里提需求或反馈任何使用上的小毛病。
 
 ---
 

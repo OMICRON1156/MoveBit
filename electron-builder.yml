@@ -65,9 +65,12 @@ mac:
   icon: assets/icons/mac-icon.png
   category: public.app-category.healthcare-fitness
   artifactName: MoveBit-${version}-mac-${arch}.${ext}
-  identity: null
+  identity: "-"
+  timestamp: none
   hardenedRuntime: false
   gatekeeperAssess: false
+  entitlements: assets/entitlements.mac.plist
+  entitlementsInherit: assets/entitlements.mac.plist
   extendInfo:
     NSCameraUsageDescription: 动弹动弹仅在运动识别期间于本地调用前置摄像头识别动作，绝不录像或上传任何画面。
     NSHumanReadableCopyright: Copyright © 2026 Lynxneedsnoreason (WTFPL)

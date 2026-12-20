@@ -49,12 +49,16 @@ export class LocalPoseEngine {
     return this.initializing;
   }
 
-  public detectVideo(video: HTMLVideoElement, timestampMs: number): NormalizedLandmark[] | null {
-    if (!this.landmarker || video.readyState < 2 || video.videoWidth === 0) return null;
+  public detectVideo(source: HTMLVideoElement | HTMLCanvasElement, timestampMs: number): NormalizedLandmark[] | null {
+    const ready =
+      source instanceof HTMLVideoElement
+        ? source.readyState >= 2 && source.videoWidth > 0 && source.videoHeight > 0
+        : source.width > 0 && source.height > 0;
+    if (!this.landmarker || !ready) return null;
     const safeTs = Math.max(Math.round(timestampMs), this.lastTimestampMs + 1);
     this.lastTimestampMs = safeTs;
     try {
-      const res = this.landmarker.detectForVideo(video, safeTs);
+      const res = this.landmarker.detectForVideo(source, safeTs);
       if (res.landmarks && res.landmarks.length > 0) {
         return res.landmarks[0] as NormalizedLandmark[];
       }

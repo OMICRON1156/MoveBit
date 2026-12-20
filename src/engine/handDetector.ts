@@ -31,18 +31,18 @@ export class LocalHandEngine {
           baseOptions: { modelAssetPath: handModelUrl, delegate: 'CPU' },
           runningMode: 'VIDEO',
           numHands: 2,
-          minHandDetectionConfidence: 0.42,
-          minHandPresenceConfidence: 0.42,
-          minTrackingConfidence: 0.42
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35
         });
       } catch {
         this.landmarker = await HandLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: handModelUrl, delegate: 'GPU' },
           runningMode: 'VIDEO',
           numHands: 2,
-          minHandDetectionConfidence: 0.42,
-          minHandPresenceConfidence: 0.42,
-          minTrackingConfidence: 0.42
+          minHandDetectionConfidence: 0.35,
+          minHandPresenceConfidence: 0.35,
+          minTrackingConfidence: 0.35
         });
       }
     })();
@@ -50,12 +50,16 @@ export class LocalHandEngine {
     return this.initializing;
   }
 
-  public detectVideo(video: HTMLVideoElement, timestampMs: number): NormalizedLandmark[][] {
-    if (!this.landmarker || video.readyState < 2 || video.videoWidth === 0) return [];
+  public detectVideo(source: HTMLVideoElement | HTMLCanvasElement, timestampMs: number): NormalizedLandmark[][] {
+    const ready =
+      source instanceof HTMLVideoElement
+        ? source.readyState >= 2 && source.videoWidth > 0 && source.videoHeight > 0
+        : source.width > 0 && source.height > 0;
+    if (!this.landmarker || !ready) return [];
     const safeTs = Math.max(Math.round(timestampMs), this.lastTimestampMs + 1);
     this.lastTimestampMs = safeTs;
     try {
-      const res = this.landmarker.detectForVideo(video, safeTs);
+      const res = this.landmarker.detectForVideo(source, safeTs);
       if (res.landmarks && res.landmarks.length > 0) {
         return res.landmarks as NormalizedLandmark[][];
       }

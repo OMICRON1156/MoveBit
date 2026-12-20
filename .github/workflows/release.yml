@@ -84,6 +84,13 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: npx electron-builder --mac dmg --arm64 --x64 --publish never
 
+      - name: Verify macOS ad-hoc code signatures
+        run: |
+          for app in release/mac*/MoveBit.app; do
+            echo "Verifying ad-hoc signature for $app"
+            codesign --verify --deep --strict --verbose=2 "$app"
+          done
+
       - name: Upload macOS installers
         uses: actions/upload-artifact@v4
         with:
@@ -146,6 +153,11 @@ jobs:
 
             全离线一体化精简安装包，已内置本地 AI 姿态与手势识别模型，安装后无需额外下载任何依赖，断网也能直接使用。
 
+            ### 本版更新亮点（${{ steps.meta.outputs.tag }}）
+
+            - **修复 macOS 手部与全身骨架错位及边缘识别盲区**：改用离屏中转画布与原生 16:9 720p 采集，彻底解决 macOS 视频缓冲区与识别坐标错位的问题，全屏任意位置抬手都能精准贴合骨架并稳定计数。
+            - **内置 macOS 免费本地自签名**：Apple Silicon（M1/M2/M3/M4）与 Intel Mac 安装包出厂即附带完整本地自签名，安装后仅需解除下载隔离标签即可直接运行。
+
             ### 下载选择指引
 
             | 你的电脑 | 推荐下载 |
@@ -159,4 +171,4 @@ jobs:
 
             由于当前版本未接入付费商业签名证书，首次安装打开时系统可能会弹出安全拦截提示：
             - **Windows**：在蓝色 SmartScreen 弹窗中点击「更多信息」→「仍要运行」即可。
-            - **macOS**：将图标拖入「应用程序」文件夹后，如提示“无法验证开发者”或“已损坏”，请打开终端执行一次 `xattr -cr /Applications/MoveBit.app`，或前往「系统设置 → 隐私与安全性」点击「仍要打开」。
+            - **macOS**：安装包已内置本地自签名，将图标拖入「应用程序」文件夹后，如提示“无法验证开发者”或“已损坏”，打开终端执行一次 `xattr -cr /Applications/MoveBit.app` 即可直接打开。

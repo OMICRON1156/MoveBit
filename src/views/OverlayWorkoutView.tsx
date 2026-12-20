@@ -58,6 +58,8 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
 
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const inferCanvasRef = useRef<HTMLCanvasElement | null>(null);
+  const inferCtxRef = useRef<CanvasRenderingContext2D | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const poseRef = useRef<LocalPoseEngine | null>(null);
   const handRef = useRef<LocalHandEngine | null>(null);
@@ -176,6 +178,12 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
+    if (inferCanvasRef.current) {
+      inferCanvasRef.current.width = 0;
+      inferCanvasRef.current.height = 0;
+      inferCanvasRef.current = null;
+    }
+    inferCtxRef.current = null;
     poseRef.current?.dispose();
     poseRef.current = null;
     handRef.current?.dispose();
@@ -308,8 +316,10 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
 
     const boot = async () => {
       try {
-        const idealW = isHudOnly ? 640 : 960;
-        const idealH = isHudOnly ? 480 : 540;
+        // Request native 16:9 720p across all modes so macOS AVFoundation never synthesizes
+        // a cropped visibleRect vs coded-size mismatch or falls back to a narrow 4:3 sensor crop.
+        const idealW = 1280;
+        const idealH = 720;
         const constraints: MediaStreamConstraints = {
           video: settings.cameraId
             ? { deviceId: { exact: settings.cameraId }, width: { ideal: idealW }, height: { ideal: idealH } }
@@ -416,13 +426,44 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
       const dtSec = Math.min(0.15, Math.max(0.016, (nowMs - lastFrameMsRef.current) / 1000));
       lastFrameMsRef.current = nowMs;
 
-      if (canvas.width !== video.videoWidth && video.videoWidth > 0) {
+      if (
+        video.videoWidth > 0 &&
+        video.videoHeight > 0 &&
+        (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight)
+      ) {
         canvas.width = video.videoWidth;
         canvas.height = video.videoHeight;
       }
 
+      // Draw the visible video frame into a clean offscreen 2D canvas before MediaPipe inference.
+      // Passing HTMLVideoElement directly into MediaPipe's WebGL texImage2D on macOS can read a
+      // sub-rectangle of the larger hardware CVPixelBuffer (codedSize vs visibleRect mismatch),
+      // shifting landmarks ~1.33x off-screen and creating blind spots on the left/bottom edges.
+      let detectSource: HTMLVideoElement | HTMLCanvasElement = video;
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        let inferCanvas = inferCanvasRef.current;
+        let inferCtx = inferCtxRef.current;
+        if (!inferCanvas) {
+          inferCanvas = document.createElement('canvas');
+          inferCanvasRef.current = inferCanvas;
+          inferCtx = inferCanvas.getContext('2d', { alpha: false });
+          inferCtxRef.current = inferCtx;
+        }
+        const inferScale = video.videoWidth > 640 ? 640 / video.videoWidth : 1;
+        const iw = Math.max(2, Math.round(video.videoWidth * inferScale));
+        const ih = Math.max(2, Math.round(video.videoHeight * inferScale));
+        if (inferCanvas.width !== iw || inferCanvas.height !== ih) {
+          inferCanvas.width = iw;
+          inferCanvas.height = ih;
+        }
+        if (inferCtx) {
+          inferCtx.drawImage(video, 0, 0, iw, ih);
+          detectSource = inferCanvas;
+        }
+      }
+
       if (phaseRef.current === 'calibrate' && poseEngine) {
-        const landmarks = poseEngine.detectVideo(video, nowMs);
+        const landmarks = poseEngine.detectVideo(detectSource, nowMs);
         const calib = calibratorRef.current.update(landmarks, dtSec);
         drawPoseCanvas(canvas, landmarks, privacyRef.current, accentColor, calib.ready);
         setLiveHint(calib.message);
@@ -440,14 +481,14 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
       if (phaseRef.current === 'active' && currentEx) {
         let tick: EvaluationTick | null = null;
         if (isHandMode && handEngine && handEvaluatorRef.current) {
-          const hands = handEngine.detectVideo(video, nowMs);
+          const hands = handEngine.detectVideo(detectSource, nowMs);
           if (pausedRef.current) {
             drawHandCanvas(canvas, hands, privacyRef.current, accentColor, false);
             return;
           }
           if (hands.length === 0 && currentEx.occludedFriendly && poseEngine) {
             // Desk-occluded hand stretch (e.g. 空掌找掌弓): if user is seated steadily in frame, advance stretch smoothly
-            const poseLm = poseEngine.detectVideo(video, nowMs);
+            const poseLm = poseEngine.detectVideo(detectSource, nowMs);
             const seatedInFrame = Boolean(poseLm && poseLm.length >= 17 && (poseLm[0].visibility ?? 1) >= 0.3);
             drawPoseCanvas(canvas, poseLm, privacyRef.current, accentColor, seatedInFrame);
             tick = seatedInFrame
@@ -470,7 +511,7 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
             drawHandCanvas(canvas, hands, privacyRef.current, accentColor, tick.inTargetPose);
           }
         } else if (poseEngine && evaluatorRef.current) {
-          const landmarks = poseEngine.detectVideo(video, nowMs);
+          const landmarks = poseEngine.detectVideo(detectSource, nowMs);
           if (pausedRef.current) {
             drawPoseCanvas(canvas, landmarks, privacyRef.current, accentColor, false);
             return;
