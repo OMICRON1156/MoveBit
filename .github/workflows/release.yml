@@ -1,0 +1,162 @@
+name: Build and Release MoveBit
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag name (e.g. v0.1.0)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows NSIS Installers (x64 & ARM64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build application & fetch offline AI models
+        run: npm run build
+
+      - name: Package Windows x64 & ARM64 NSIS installers
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --win nsis --x64 --arm64 --publish never
+
+      - name: Upload Windows installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-windows
+          path: |
+            release/MoveBit-*-win-x64-Setup.exe
+            release/MoveBit-*-win-arm64-Setup.exe
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS DMG Installers (Apple Silicon & Intel)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build application & fetch offline AI models
+        run: npm run build
+
+      - name: Package macOS Apple Silicon & Intel DMGs
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: npx electron-builder --mac dmg --arm64 --x64 --publish never
+
+      - name: Upload macOS installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers-macos
+          path: |
+            release/MoveBit-*-mac-arm64.dmg
+            release/MoveBit-*-mac-x64.dmg
+          if-no-files-found: error
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download all platform installers
+        uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+
+      - name: Generate SHA256 checksums
+        working-directory: dist-release
+        run: |
+          ls -lh
+          sha256sum MoveBit-* > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Determine release tag
+        id: meta
+        shell: bash
+        run: |
+          if [[ "${{ github.event_name }}" == "workflow_dispatch" && -n "${{ inputs.tag }}" ]]; then
+            TAG="${{ inputs.tag }}"
+          elif [[ "${{ github.ref }}" == refs/tags/* ]]; then
+            TAG="${{ github.ref_name }}"
+          else
+            VER=$(node -p "require('./package.json').version")
+            TAG="v${VER}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish Release to GitHub
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: 动弹动弹 MoveBit ${{ steps.meta.outputs.tag }}
+          prerelease: ${{ startsWith(steps.meta.outputs.tag, 'v0.') }}
+          draft: false
+          files: |
+            dist-release/MoveBit-*-win-x64-Setup.exe
+            dist-release/MoveBit-*-win-arm64-Setup.exe
+            dist-release/MoveBit-*-mac-arm64.dmg
+            dist-release/MoveBit-*-mac-x64.dmg
+            dist-release/SHA256SUMS.txt
+          body: |
+            ## 动弹动弹 MoveBit ${{ steps.meta.outputs.tag }}
+
+            全离线一体化精简安装包，已内置本地 AI 姿态与手势识别模型，安装后无需额外下载任何依赖，断网也能直接使用。
+
+            ### 下载选择指引
+
+            | 你的电脑 | 推荐下载 |
+            | :--- | :--- |
+            | **Windows 普通电脑（Intel / AMD 64 位，绝大多数用户）** | `MoveBit-*-win-x64-Setup.exe` |
+            | **Windows ARM 电脑（高通骁龙 / Surface ARM）** | `MoveBit-*-win-arm64-Setup.exe` |
+            | **Mac Apple 芯片（M1 / M2 / M3 / M4 系列）** | `MoveBit-*-mac-arm64.dmg` |
+            | **Mac Intel 芯片（老款 Intel Mac）** | `MoveBit-*-mac-x64.dmg` |
+
+            ### 首次打开系统提示说明
+
+            由于当前版本未接入付费商业签名证书，首次安装打开时系统可能会弹出安全拦截提示：
+            - **Windows**：在蓝色 SmartScreen 弹窗中点击「更多信息」→「仍要运行」即可。
+            - **macOS**：将图标拖入「应用程序」文件夹后，如提示“无法验证开发者”或“已损坏”，请打开终端执行一次 `xattr -cr /Applications/MoveBit.app`，或前往「系统设置 → 隐私与安全性」点击「仍要打开」。

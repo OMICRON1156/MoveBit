@@ -1,0 +1,278 @@
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  font-family: "Segoe UI Variable Text", "Segoe UI Variable Display", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* =====================================================================
+   FLUENT UI 2 DESIGN TOKENS + TWO-TONE SPLIT STAGE OVER WIN11 DWM ACRYLIC
+   ===================================================================== */
+.movebit-root {
+  --font-sans: "Segoe UI Variable Text", "Segoe UI Variable Display", "Microsoft YaHei UI", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
+  --ease-fluent: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --accent: #F26D7D;
+  --accent-hover: #E65A6C;
+  --accent-soft: rgba(242, 109, 125, 0.155);
+  --accent-soft-2: rgba(242, 109, 125, 0.225);
+  --accent-fg: #240A0E;
+  --accent-2: #F09C67;
+  --accent-2-fg: #261206;
+  --accent-2-soft: rgba(240, 156, 103, 0.145);
+  --wash-1: rgba(242, 109, 125, 0.155);
+  --wash-1-hi: rgba(242, 109, 125, 0.225);
+  --wash-2: rgba(240, 156, 103, 0.145);
+  --wash-2-hi: rgba(240, 156, 103, 0.215);
+  --tone-1: #F78896;
+  --tone-2: #E65C70;
+  --tone-3: #EE8C58;
+  --tone-4: #E6B164;
+  --tone-5: #F0CC88;
+  --tone-6: #D978AD;
+  --heat-1: rgba(242, 109, 125, 0.18);
+  --heat-2: rgba(242, 109, 125, 0.44);
+  --heat-3: rgba(242, 109, 125, 0.72);
+  --heat-4: #F26D7D;
+
+  --acrylic-tint-rgb: 17, 19, 26;
+  --acrylic-tint-alpha: 0.100;
+  --acrylic-lum-alpha: 0.48;
+  --acrylic-card-alpha: 0.300;
+  --deck-acrylic: rgba(17, 19, 26, 0.100);
+  --sheet-acrylic: rgba(30, 33, 44, 0.222);
+  --sheet-acrylic-solid: rgba(28, 31, 41, 0.96);
+  --overlay-tint-rgb: 19, 23, 30;
+  --overlay-tint-alpha: 0.800;
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  color: var(--text-primary);
+  isolation: isolate;
+}
+
+.movebit-root[data-theme="light"] {
+  --text-primary: #1A1A1F;
+  --text-secondary: #52515C;
+  --text-tertiary: #7B7985;
+  --sheet-top-edge: rgba(28, 25, 20, 0.09);
+  --pill-bg: rgba(28, 25, 20, 0.045);
+  --pill-hover: rgba(28, 25, 20, 0.082);
+  --pill-strong: rgba(28, 25, 20, 0.072);
+  --rem-cap: rgba(28, 25, 20, 0.12);
+  --input-bg: #FFFFFF;
+  --input-border: rgba(28, 25, 20, 0.18);
+  --input-locked: rgba(28, 25, 20, 0.036);
+  --tip-bg: #1B1C22;
+  --tip-fg: #FAF9F6;
+  --dock-bg: #FAF9F6;
+  --dock-rim: rgba(28, 25, 20, 0.12);
+  --heat-0: rgba(28, 25, 20, 0.07);
+  --heat-out: rgba(28, 25, 20, 0.025);
+  --scroll-thumb: rgba(28, 25, 20, 0.16);
+  --combo-menu: #FAF9F6;
+  /* Authentic Windows 11 Light Native ToggleSwitch & Fluent 2 Slider Tokens */
+  --win-tgl-border: rgba(0, 0, 0, 0.45);
+  --win-tgl-bg-hover: rgba(0, 0, 0, 0.045);
+  --win-tgl-thumb-off: rgba(0, 0, 0, 0.62);
+  --win-slider-track: rgba(0, 0, 0, 0.22);
+  --win-slider-track-hover: rgba(0, 0, 0, 0.30);
+  --win-slider-thumb-outer: #FFFFFF;
+  --win-slider-thumb-border: rgba(0, 0, 0, 0.16);
+  --win-slider-thumb-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+
+  --surface-card: rgba(255, 255, 255, var(--acrylic-card-alpha));
+  --surface-control: rgba(255, 255, 255, 0.86);
+  --surface-control-hover: rgba(255, 255, 255, 0.98);
+  --surface-control-pressed: rgba(242, 240, 236, 0.92);
+  --surface-subtle: rgba(28, 25, 20, 0.045);
+  --surface-subtle-hover: rgba(28, 25, 20, 0.082);
+  --surface-flyout: #FAF9F6;
+  --fig-bg: rgba(28, 25, 20, 0.032);
+  --stroke-card: rgba(28, 25, 20, 0.085);
+  --stroke-control: rgba(28, 25, 20, 0.14);
+  --stroke-strong: rgba(28, 25, 20, 0.16);
+  --hairline: rgba(28, 25, 20, 0.09);
+  --shadow-dock: 0 10px 26px rgba(28, 25, 20, 0.13), 0 2px 6px rgba(28, 25, 20, 0.06);
+  --shadow-flyout: 0 12px 28px rgba(28, 25, 20, 0.14), 0 2px 6px rgba(28, 25, 20, 0.05);
+}
+
+.movebit-root[data-theme="dark"] {
+  --text-primary: #F7F7F5;
+  --text-secondary: rgba(247, 247, 245, 0.78);
+  --text-tertiary: rgba(247, 247, 245, 0.60);
+  --sheet-top-edge: rgba(255, 255, 255, 0.13);
+  --pill-bg: rgba(255, 255, 255, 0.055);
+  --pill-hover: rgba(255, 255, 255, 0.095);
+  --pill-strong: rgba(255, 255, 255, 0.088);
+  --rem-cap: rgba(255, 255, 255, 0.14);
+  --input-bg: rgba(255, 255, 255, 0.065);
+  --input-border: rgba(255, 255, 255, 0.16);
+  --input-locked: rgba(255, 255, 255, 0.032);
+  --tip-bg: #12141B;
+  --tip-fg: #F8F8FA;
+  --dock-bg: rgba(22, 24, 31, 0.90);
+  --dock-rim: rgba(255, 255, 255, 0.13);
+  --heat-0: rgba(255, 255, 255, 0.075);
+  --heat-out: rgba(255, 255, 255, 0.028);
+  --scroll-thumb: rgba(255, 255, 255, 0.16);
+  --combo-menu: rgba(26, 28, 36, 0.98);
+  /* Authentic Windows 11 Dark Native ToggleSwitch & Fluent 2 Slider Tokens */
+  --win-tgl-border: rgba(255, 255, 255, 0.56);
+  --win-tgl-bg-hover: rgba(255, 255, 255, 0.07);
+  --win-tgl-thumb-off: rgba(255, 255, 255, 0.78);
+  --win-slider-track: rgba(255, 255, 255, 0.24);
+  --win-slider-track-hover: rgba(255, 255, 255, 0.33);
+  --win-slider-thumb-outer: #464954;
+  --win-slider-thumb-border: rgba(255, 255, 255, 0.14);
+  --win-slider-thumb-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+
+  --surface-card: rgba(34, 37, 47, var(--acrylic-card-alpha));
+  --surface-control: rgba(255, 255, 255, 0.065);
+  --surface-control-hover: rgba(255, 255, 255, 0.105);
+  --surface-control-pressed: rgba(255, 255, 255, 0.04);
+  --surface-subtle: rgba(255, 255, 255, 0.055);
+  --surface-subtle-hover: rgba(255, 255, 255, 0.095);
+  --surface-flyout: rgba(26, 28, 36, 0.98);
+  --fig-bg: rgba(255, 255, 255, 0.04);
+  --stroke-card: rgba(255, 255, 255, 0.08);
+  --stroke-control: rgba(255, 255, 255, 0.12);
+  --stroke-strong: rgba(255, 255, 255, 0.15);
+  --hairline: rgba(255, 255, 255, 0.09);
+  --shadow-dock: 0 14px 36px rgba(0, 0, 0, 0.44), 0 2px 8px rgba(0, 0, 0, 0.28);
+  --shadow-flyout: 0 14px 32px rgba(0, 0, 0, 0.44), 0 2px 6px rgba(0, 0, 0, 0.26);
+}
+
+/* Native Win11 DWM Acrylic Base Shell (Pure OS Acrylic + Two-Tone Tint Layer) */
+.acrylic-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+.acrylic-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--deck-acrylic);
+}
+
+.acrylic-overlay-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  isolation: isolate;
+}
+.acrylic-overlay-shell::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: rgba(var(--overlay-tint-rgb), var(--overlay-tint-alpha));
+}
+
+/* Native Draggable Titlebar Region */
+.win-titlebar {
+  height: 40px;
+  padding: 0 148px 0 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 20;
+  -webkit-app-region: drag;
+}
+.movebit-root[data-platform="darwin"] .win-titlebar {
+  padding: 0 24px 0 86px;
+}
+.win-titlebar button, .win-titlebar .no-drag {
+  -webkit-app-region: no-drag;
+}
+
+.app-logo-mark {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.20));
+}
+
+.win-brand {
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  color: var(--text-primary);
+}
+.win-brand em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-tertiary);
+}
+
+.win-status-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--pill-bg);
+  padding: 4px 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.pulse-dot.paused {
+  background: var(--text-tertiary);
+}
+
+.sep {
+  display: inline-block;
+  width: 1px;
+  height: 11px;
+  background: var(--stroke-strong);
+  vertical-align: middle;
+  margin: 0 8px;
+}
+
+/* Sleek Arrowless Thin Scrollbar */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }

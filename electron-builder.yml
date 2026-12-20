@@ -1,0 +1,86 @@
+appId: com.movebit.desktop
+productName: MoveBit
+copyright: Copyright © 2026 Lynxneedsnoreason
+compression: maximum
+npmRebuild: false
+afterPack: scripts/after-pack.cjs
+directories:
+  output: release
+files:
+  - dist/**/*
+  - "!dist/models/**/*"
+  - "!dist/wasm/**/*"
+  - dist-electron/**/*
+  - assets/icons/*.png
+  - assets/icons/*.ico
+  - "!assets/icons/mac-icon.png"
+  - package.json
+  - "!node_modules/koffi/src/**/*"
+  - "!node_modules/koffi/vendor/**/*"
+  - "!node_modules/koffi/build/koffi/!(win32_x64|win32_arm64)/**/*"
+asarUnpack:
+  - node_modules/koffi/**/*
+extraResources:
+  - from: public/models
+    to: models
+  - from: public/wasm
+    to: wasm
+    filter:
+      - "vision_wasm_internal.js"
+      - "vision_wasm_internal.wasm"
+  - from: assets/icons
+    to: icons
+    filter:
+      - "app.png"
+      - "app.ico"
+      - "tray-*.png"
+      - "tray-*.ico"
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+        - arm64
+  icon: assets/icons/app.ico
+  artifactName: MoveBit-${version}-win-${arch}-Setup.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: 动弹动弹
+  installerLanguages:
+    - zh_CN
+    - en_US
+  language: "2052"
+  displayLanguageSelector: false
+  deleteAppDataOnUninstall: false
+mac:
+  target:
+    - target: dmg
+      arch:
+        - arm64
+        - x64
+  icon: assets/icons/mac-icon.png
+  category: public.app-category.healthcare-fitness
+  artifactName: MoveBit-${version}-mac-${arch}.${ext}
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false
+  extendInfo:
+    NSCameraUsageDescription: 动弹动弹仅在运动识别期间于本地调用前置摄像头识别动作，绝不录像或上传任何画面。
+    NSHumanReadableCopyright: Copyright © 2026 Lynxneedsnoreason (WTFPL)
+dmg:
+  title: 动弹动弹 MoveBit ${version}
+  contents:
+    - x: 140
+      y: 180
+    - x: 400
+      y: 180
+      type: link
+      path: /Applications
+publish:
+  provider: github
+  owner: OMICRON1156
+  repo: MoveBit

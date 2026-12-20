@@ -1,0 +1,17 @@
+# Dependencies & build outputs
+/node_modules/
+/dist/
+/dist-electron/
+/release/
+
+# Local user data & auto-downloaded offline AI models/WASM (fetched via npm run prepare:assets)
+/data/
+/public/models/
+/public/wasm/
+
+# Local launcher & OS noise
+启动动弹动弹.vbs
+.DS_Store
+Thumbs.db
+*.log
+*.tmp

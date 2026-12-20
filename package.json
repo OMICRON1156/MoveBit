@@ -1,0 +1,50 @@
+{
+  "name": "movebit",
+  "productName": "动弹动弹",
+  "version": "0.1.0",
+  "description": "动弹动弹 (MoveBit) — 本地离线前置摄像头办公微运动提醒与动作识别桌面助手",
+  "author": "Lynxneedsnoreason <lynxneedsnoreason@outlook.com>",
+  "license": "WTFPL",
+  "homepage": "https://github.com/OMICRON1156/MoveBit#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/OMICRON1156/MoveBit.git"
+  },
+  "bugs": {
+    "url": "https://github.com/OMICRON1156/MoveBit/issues"
+  },
+  "main": "dist-electron/main.js",
+  "private": true,
+  "scripts": {
+    "prepare:assets": "node scripts/prepare-assets.mjs",
+    "dev:vite": "vite",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build:renderer": "vite build",
+    "build": "npm run prepare:assets && npm run build:electron && npm run build:renderer",
+    "start": "npm run build && electron .",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "package:win": "npm run build && electron-builder --win nsis --x64 --arm64",
+    "package:win:dir": "npm run build && electron-builder --win dir --x64",
+    "package:mac": "npm run build && electron-builder --mac dmg --arm64 --x64"
+  },
+  "dependencies": {
+    "koffi": "^2.10.1"
+  },
+  "devDependencies": {
+    "@mediapipe/tasks-vision": "^0.10.18",
+    "@types/node": "^22.13.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "three": "^0.187.0",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^3.0.8"
+  }
+}

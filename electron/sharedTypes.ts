@@ -1,0 +1,361 @@
+export type ThemeMode = 'system' | 'light' | 'dark';
+export type AccentPresetKey = 'sapphire' | 'glacier' | 'iris' | 'rose' | 'titanium' | 'system';
+export type ExerciseTier = 'micro' | 'macro';
+export type BodyPart = '颈部' | '肩背' | '上肢' | '手部' | '下肢' | '有氧';
+export type PrivacyMode = 'live' | 'blur' | 'stick';
+export type WorkoutDisplayMode = 'fullscreen' | 'windowed' | 'hud-only';
+export type StrictnessLevel = 'gentle' | 'standard' | 'strict';
+export type SessionStatus = 'done' | 'partial' | 'snoozed' | 'skipped';
+export type ReminderDeliveryMode = 'native-then-overlay' | 'native-only' | 'card-then-overlay';
+export type SoundProfile = 'marimba' | 'crystal' | 'kalimba';
+
+export interface AcrylicLayerConfig {
+  tintColor: string;
+  tintOpacity: number;
+  luminosityOpacity: number;
+  noiseOpacity: number;
+  cardOpacity: number;
+}
+
+export interface ThemeAcrylicConfig {
+  mainWindow: AcrylicLayerConfig;
+  fullscreenOverlay: AcrylicLayerConfig;
+}
+
+export interface FigureAcrylicConfig {
+  colorMode: 'theme' | 'custom';
+  customColor: string;
+  headOpacity: number;
+  torsoOpacity: number;
+  limbsOpacity: number;
+  propsOpacity: number;
+}
+
+export interface AppearanceConfig {
+  themeMode: ThemeMode;
+  accentPreset: AccentPresetKey;
+  customAccentHex: string;
+  figureAcrylic: FigureAcrylicConfig;
+  acrylic: {
+    light: ThemeAcrylicConfig;
+    dark: ThemeAcrylicConfig;
+  };
+}
+
+export interface ExerciseOverride {
+  enabled?: boolean;
+  target?: number;
+}
+
+export interface SettingsConfig {
+  onboardingDone: boolean;
+  microInterval: number;
+  microDuration: number;
+  macroInterval: number;
+  macroDuration: number;
+  defaultSnooze: number;
+  nudgeAfterSnoozes: number;
+  restBetweenSec: number;
+  dailyGoalMin: number;
+
+  startupDelayMin: number;
+  startMonitorTime: string;
+  endMonitorTime: string;
+  activeTrackingOnly: boolean;
+  idleResetMin: number;
+  lunchDndEnabled: boolean;
+  lunchStart: string;
+  lunchEnd: string;
+  nativeNotificationsEnabled: boolean;
+  reminderDelivery: ReminderDeliveryMode;
+  smartDndNativeToast: boolean;
+  postMeetingBufferMin: number;
+
+  silentJumpMode: boolean;
+  exerciseOverrides: Record<string, ExerciseOverride>;
+
+  cameraId: string;
+  defaultPrivacy: PrivacyMode;
+  workoutDisplayMode: WorkoutDisplayMode;
+  strictness: StrictnessLevel;
+  noCamFallback: boolean;
+  soundEnabled: boolean;
+  soundProfile: SoundProfile;
+  voiceEnabled: boolean;
+
+  autoStart: boolean;
+  closeToTray: boolean;
+  weightKg: number;
+}
+
+export interface HistoryRecord {
+  id: string;
+  timestamp: number;
+  dateKey: string; // YYYY-MM-DD
+  timeLabel: string; // HH:mm
+  tier: ExerciseTier;
+  status: SessionStatus;
+  title: string;
+  detail: string;
+  durationSec: number;
+  completedReps: number;
+  estimatedKcal: number;
+  bodyParts: Partial<Record<BodyPart, number>>;
+}
+
+export interface HistoryStoreData {
+  records: HistoryRecord[];
+}
+
+export type SchedulerPhase =
+  | 'startup-delay'
+  | 'active'
+  | 'idle-paused'
+  | 'lunch-dnd'
+  | 'after-hours'
+  | 'paused-manual'
+  | 'dnd-manual'
+  | 'meeting-defer'
+  | 'in-session';
+
+export interface SchedulerSnapshot {
+  phase: SchedulerPhase;
+  microRemainingSec: number;
+  macroRemainingSec: number;
+  startupDelayRemainingSec: number;
+  manualPauseRemainingSec: number;
+  postMeetingBufferSec: number;
+  snoozeStreak: number;
+  dndManual: boolean;
+  isUserActive: boolean;
+  pendingTier: ExerciseTier | null;
+}
+
+export interface OverlayLaunchPayload {
+  tier: ExerciseTier;
+  customExerciseIds?: string[];
+  snoozeStreak: number;
+  autoStarted: boolean;
+}
+
+export const DEFAULT_FIGURE_ACRYLIC: FigureAcrylicConfig = {
+  colorMode: 'theme',
+  customColor: '#F26D7D',
+  headOpacity: 0.35,
+  torsoOpacity: 0.72,
+  limbsOpacity: 0.48,
+  propsOpacity: 0.28
+};
+
+export const DEFAULT_APPEARANCE: AppearanceConfig = {
+  themeMode: 'dark',
+  accentPreset: 'rose',
+  customAccentHex: '#F26D7D',
+  figureAcrylic: { ...DEFAULT_FIGURE_ACRYLIC },
+  acrylic: {
+    light: {
+      mainWindow: {
+        tintColor: '#E5E2DA',
+        tintOpacity: 0.10,
+        luminosityOpacity: 0.50,
+        noiseOpacity: 0,
+        cardOpacity: 0.30
+      },
+      fullscreenOverlay: {
+        tintColor: '#F3F6FA',
+        tintOpacity: 0.80,
+        luminosityOpacity: 0.58,
+        noiseOpacity: 0,
+        cardOpacity: 0.80
+      }
+    },
+    dark: {
+      mainWindow: {
+        tintColor: '#11131A',
+        tintOpacity: 0.10,
+        luminosityOpacity: 0.48,
+        noiseOpacity: 0,
+        cardOpacity: 0.30
+      },
+      fullscreenOverlay: {
+        tintColor: '#13171E',
+        tintOpacity: 0.80,
+        luminosityOpacity: 0.55,
+        noiseOpacity: 0,
+        cardOpacity: 0.76
+      }
+    }
+  }
+};
+
+export const DEFAULT_SETTINGS: SettingsConfig = {
+  onboardingDone: false,
+  microInterval: 20,
+  microDuration: 3,
+  macroInterval: 60,
+  macroDuration: 10,
+  defaultSnooze: 10,
+  nudgeAfterSnoozes: 2,
+  restBetweenSec: 8,
+  dailyGoalMin: 20,
+
+  startupDelayMin: 30,
+  startMonitorTime: '08:30',
+  endMonitorTime: '20:00',
+  activeTrackingOnly: true,
+  idleResetMin: 5,
+  lunchDndEnabled: true,
+  lunchStart: '12:00',
+  lunchEnd: '13:30',
+  nativeNotificationsEnabled: true,
+  reminderDelivery: 'native-then-overlay',
+  smartDndNativeToast: true,
+  postMeetingBufferMin: 3,
+
+  silentJumpMode: true,
+  exerciseOverrides: {},
+
+  cameraId: '',
+  defaultPrivacy: 'live',
+  workoutDisplayMode: 'fullscreen',
+  strictness: 'gentle',
+  noCamFallback: true,
+  soundEnabled: true,
+  soundProfile: 'marimba',
+  voiceEnabled: false,
+
+  autoStart: false,
+  closeToTray: true,
+  weightKg: 65
+};
+
+function clamp(val: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
+  return Math.max(min, Math.min(max, n));
+}
+
+function validHex(val: unknown, fallback: string): string {
+  return typeof val === 'string' && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(val.trim())
+    ? val.trim()
+    : fallback;
+}
+
+function validHHmm(val: unknown, fallback: string): string {
+  if (typeof val !== 'string') return fallback;
+  const m = /^(\d{1,2}):(\d{2})$/.exec(val.trim());
+  if (!m) return fallback;
+  const hh = Number(m[1]);
+  const mm = Number(m[2]);
+  if (hh < 0 || hh > 23 || mm < 0 || mm > 59) return fallback;
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+}
+
+function sanitizeLayer(
+  raw: Partial<AcrylicLayerConfig> | undefined,
+  def: AcrylicLayerConfig,
+  bounds: { tintMin: number; tintMax: number; cardMin: number; cardMax: number }
+): AcrylicLayerConfig {
+  return {
+    tintColor: validHex(raw?.tintColor, def.tintColor),
+    tintOpacity: clamp(raw?.tintOpacity, bounds.tintMin, bounds.tintMax, def.tintOpacity),
+    luminosityOpacity: clamp(raw?.luminosityOpacity, 0.0, 0.95, def.luminosityOpacity),
+    // Pure native Win11 DWM Acrylic provides its own authentic frosting (no artificial CSS noise layer)
+    noiseOpacity: 0,
+    cardOpacity: clamp(raw?.cardOpacity, bounds.cardMin, bounds.cardMax, def.cardOpacity)
+  };
+}
+
+export function sanitizeAppearance(raw: unknown): AppearanceConfig {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Partial<AppearanceConfig>;
+  const validModes: ThemeMode[] = ['system', 'light', 'dark'];
+  const validPresets: AccentPresetKey[] = ['sapphire', 'glacier', 'iris', 'rose', 'titanium', 'system'];
+  const legacyMap: Record<string, AccentPresetKey> = {
+    'sage-teal': 'sapphire',
+    'fluent-blue': 'sapphire',
+    apricot: 'rose',
+    lavender: 'iris',
+    forest: 'glacier'
+  };
+  const rawPreset = typeof obj.accentPreset === 'string' ? obj.accentPreset : '';
+  const resolvedPreset: AccentPresetKey = validPresets.includes(rawPreset as AccentPresetKey)
+    ? (rawPreset as AccentPresetKey)
+    : legacyMap[rawPreset] || DEFAULT_APPEARANCE.accentPreset;
+  const mainBounds = { tintMin: 0.10, tintMax: 0.80, cardMin: 0.30, cardMax: 1.00 };
+  const overlayBounds = { tintMin: 0.30, tintMax: 0.90, cardMin: 0.30, cardMax: 1.00 };
+  const rawFig = (obj.figureAcrylic && typeof obj.figureAcrylic === 'object'
+    ? obj.figureAcrylic
+    : {}) as Partial<FigureAcrylicConfig>;
+  const figureAcrylic: FigureAcrylicConfig = {
+    colorMode: rawFig.colorMode === 'custom' ? 'custom' : 'theme',
+    customColor: validHex(rawFig.customColor, DEFAULT_FIGURE_ACRYLIC.customColor),
+    headOpacity: clamp(rawFig.headOpacity, 0.15, 0.95, DEFAULT_FIGURE_ACRYLIC.headOpacity),
+    torsoOpacity: clamp(rawFig.torsoOpacity, 0.15, 0.95, DEFAULT_FIGURE_ACRYLIC.torsoOpacity),
+    limbsOpacity: clamp(rawFig.limbsOpacity, 0.15, 0.95, DEFAULT_FIGURE_ACRYLIC.limbsOpacity),
+    propsOpacity: clamp(rawFig.propsOpacity, 0.10, 0.85, DEFAULT_FIGURE_ACRYLIC.propsOpacity)
+  };
+  return {
+    themeMode: validModes.includes(obj.themeMode as ThemeMode) ? (obj.themeMode as ThemeMode) : DEFAULT_APPEARANCE.themeMode,
+    accentPreset: resolvedPreset,
+    customAccentHex: validHex(obj.customAccentHex, DEFAULT_APPEARANCE.customAccentHex),
+    figureAcrylic,
+    acrylic: {
+      light: {
+        mainWindow: sanitizeLayer(obj.acrylic?.light?.mainWindow, DEFAULT_APPEARANCE.acrylic.light.mainWindow, mainBounds),
+        fullscreenOverlay: sanitizeLayer(
+          obj.acrylic?.light?.fullscreenOverlay,
+          DEFAULT_APPEARANCE.acrylic.light.fullscreenOverlay,
+          overlayBounds
+        )
+      },
+      dark: {
+        mainWindow: sanitizeLayer(obj.acrylic?.dark?.mainWindow, DEFAULT_APPEARANCE.acrylic.dark.mainWindow, mainBounds),
+        fullscreenOverlay: sanitizeLayer(
+          obj.acrylic?.dark?.fullscreenOverlay,
+          DEFAULT_APPEARANCE.acrylic.dark.fullscreenOverlay,
+          overlayBounds
+        )
+      }
+    }
+  };
+}
+
+export function sanitizeSettings(raw: unknown): SettingsConfig {
+  const obj = (raw && typeof raw === 'object' ? raw : {}) as Partial<SettingsConfig>;
+  const validDelivery: ReminderDeliveryMode[] = ['native-then-overlay', 'native-only', 'card-then-overlay'];
+  const validSound: SoundProfile[] = ['marimba', 'crystal', 'kalimba'];
+  const validDisplay: WorkoutDisplayMode[] = ['fullscreen', 'windowed', 'hud-only'];
+  return {
+    ...DEFAULT_SETTINGS,
+    ...obj,
+    microInterval: clamp(obj.microInterval, 1, 180, DEFAULT_SETTINGS.microInterval),
+    microDuration: clamp(obj.microDuration, 1, 30, DEFAULT_SETTINGS.microDuration),
+    macroInterval: clamp(obj.macroInterval, 2, 240, DEFAULT_SETTINGS.macroInterval),
+    macroDuration: clamp(obj.macroDuration, 1, 45, DEFAULT_SETTINGS.macroDuration),
+    defaultSnooze: clamp(obj.defaultSnooze, 1, 60, DEFAULT_SETTINGS.defaultSnooze),
+    nudgeAfterSnoozes: clamp(obj.nudgeAfterSnoozes, 0, 10, DEFAULT_SETTINGS.nudgeAfterSnoozes),
+    restBetweenSec: clamp(obj.restBetweenSec, 3, 60, DEFAULT_SETTINGS.restBetweenSec),
+    dailyGoalMin: clamp(obj.dailyGoalMin, 5, 180, DEFAULT_SETTINGS.dailyGoalMin),
+    startupDelayMin: clamp(obj.startupDelayMin, 0, 120, DEFAULT_SETTINGS.startupDelayMin),
+    startMonitorTime: validHHmm(obj.startMonitorTime, DEFAULT_SETTINGS.startMonitorTime),
+    endMonitorTime: validHHmm(obj.endMonitorTime, DEFAULT_SETTINGS.endMonitorTime),
+    lunchStart: validHHmm(obj.lunchStart, DEFAULT_SETTINGS.lunchStart),
+    lunchEnd: validHHmm(obj.lunchEnd, DEFAULT_SETTINGS.lunchEnd),
+    idleResetMin: clamp(obj.idleResetMin, 1, 60, DEFAULT_SETTINGS.idleResetMin),
+    postMeetingBufferMin: clamp(obj.postMeetingBufferMin, 1, 30, DEFAULT_SETTINGS.postMeetingBufferMin),
+    weightKg: clamp(obj.weightKg, 30, 180, DEFAULT_SETTINGS.weightKg),
+    nativeNotificationsEnabled:
+      typeof obj.nativeNotificationsEnabled === 'boolean'
+        ? obj.nativeNotificationsEnabled
+        : DEFAULT_SETTINGS.nativeNotificationsEnabled,
+    reminderDelivery: validDelivery.includes(obj.reminderDelivery as ReminderDeliveryMode)
+      ? (obj.reminderDelivery as ReminderDeliveryMode)
+      : DEFAULT_SETTINGS.reminderDelivery,
+    soundProfile: validSound.includes(obj.soundProfile as SoundProfile)
+      ? (obj.soundProfile as SoundProfile)
+      : DEFAULT_SETTINGS.soundProfile,
+    workoutDisplayMode: validDisplay.includes(obj.workoutDisplayMode as WorkoutDisplayMode)
+      ? (obj.workoutDisplayMode as WorkoutDisplayMode)
+      : DEFAULT_SETTINGS.workoutDisplayMode,
+    exerciseOverrides: obj.exerciseOverrides && typeof obj.exerciseOverrides === 'object' ? obj.exerciseOverrides : {}
+  };
+}
