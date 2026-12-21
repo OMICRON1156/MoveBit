@@ -5,7 +5,8 @@ import type {
   HistoryRecord,
   OverlayLaunchPayload,
   SchedulerSnapshot,
-  SettingsConfig
+  SettingsConfig,
+  UpdateCheckResult
 } from './sharedTypes';
 
 function subscribe<T>(channel: string, cb: (payload: T) => void): () => void {
@@ -24,6 +25,8 @@ const api = {
   resetAppearance: () => ipcRenderer.invoke('appearance:reset'),
   openAppearanceFile: () => ipcRenderer.invoke('appearance:open-file'),
   openDataFolder: () => ipcRenderer.invoke('app:open-data-folder'),
+  checkUpdate: (force = false) => ipcRenderer.invoke('app:check-update', { force }) as Promise<UpdateCheckResult>,
+  openExternalUrl: (url: string) => ipcRenderer.invoke('app:open-external', url) as Promise<boolean>,
 
   // History
   getHistory: () => ipcRenderer.invoke('history:list') as Promise<HistoryRecord[]>,

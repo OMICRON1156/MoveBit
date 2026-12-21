@@ -13,21 +13,41 @@ import {
 } from '../src/views/settings/SettingsControls';
 
 describe('Settings Numeric (0-200) & Time Window Validation', () => {
-  it('enforces integer bounds up to 200 and rejects blanks or out-of-range values', () => {
+  it('enforces integer bounds up to 200 and states positive rules on decimals, negatives, blanks, or overflow', () => {
     expect(parseIntField('0', 0, 200, '启动延迟')).toEqual({ ok: true, value: 0 });
     expect(parseIntField('200', 0, 200, '启动延迟')).toEqual({ ok: true, value: 200 });
-    expect(parseIntField('201', 0, 200, '启动延迟').ok).toBe(false);
+
+    const over = parseIntField('201', 0, 200, '启动延迟');
+    expect(over.ok).toBe(false);
+    if (!over.ok) {
+      expect(over.error).toBe('启动延迟请填写 0 至 200 的整数');
+      expect(over.error).not.toMatch(/非法|不合法/);
+    }
+
+    const decimal = parseIntField('12.5', 1, 200, '轻放松间隔');
+    expect(decimal.ok).toBe(false);
+    if (!decimal.ok) {
+      expect(decimal.error).toBe('轻放松间隔请填写 1 至 200 的整数');
+    }
+
+    const negative = parseIntField('-5', 0, 200, '动作间休息时长');
+    expect(negative.ok).toBe(false);
+    if (!negative.ok) {
+      expect(negative.error).toBe('动作间休息时长请填写 0 至 200 的整数');
+    }
+
     expect(parseIntField('0', 1, 200, '轻放松间隔').ok).toBe(false);
     expect(parseIntField('', 0, 200, '启动延迟').ok).toBe(false);
+    expect(parseIntField('abc', 1, 200, '每日目标时长').ok).toBe(false);
   });
 
   it('normalizes valid 24h HH:mm times and rejects invalid hours, minutes, or formats', () => {
-    expect(parseTimeField('8:30', '开始监控时间')).toEqual({ ok: true, value: '08:30', minutes: 510 });
+    expect(parseTimeField('8:30', '开始提醒时间')).toEqual({ ok: true, value: '08:30', minutes: 510 });
     expect(parseTimeField('12：05', '午休开始时间')).toEqual({ ok: true, value: '12:05', minutes: 725 });
-    expect(parseTimeField('24:00', '结束监控时间').ok).toBe(false);
+    expect(parseTimeField('24:00', '结束提醒时间').ok).toBe(false);
     expect(parseTimeField('12:60', '午休结束时间').ok).toBe(false);
-    expect(parseTimeField('08:5', '开始监控时间').ok).toBe(false);
-    expect(parseTimeField('', '开始监控时间').ok).toBe(false);
+    expect(parseTimeField('08:5', '开始提醒时间').ok).toBe(false);
+    expect(parseTimeField('', '开始提醒时间').ok).toBe(false);
   });
 
   it('validates rhythm drafts within 0-200 and skips disabled tier fields cleanly', () => {
@@ -108,7 +128,13 @@ describe('Settings Numeric (0-200) & Time Window Validation', () => {
 
     const invalidLib = validateLibraryDraft(draft, resolved);
     expect(invalidLib.ok).toBe(false);
-    if (!invalidLib.ok) expect(invalidLib.errors[firstId]).toContain('200');
+    if (!invalidLib.ok) expect(invalidLib.errors[firstId]).toContain('1 至 200 的整数');
+
+    // Exercise target of 0 must be rejected (conflicts with toggle switch)
+    draft.items[firstId] = { enabled: true, target: '0' };
+    const zeroLib = validateLibraryDraft(draft, resolved);
+    expect(zeroLib.ok).toBe(false);
+    if (!zeroLib.ok) expect(zeroLib.errors[firstId]).toContain('1 至 200 的整数');
 
     const sanitized = sanitizeSettings({
       microEnabled: false,

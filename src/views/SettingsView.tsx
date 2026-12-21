@@ -25,7 +25,7 @@ type SettingsTabId = 'rhythm' | 'schedule' | 'library' | 'appearance' | 'camera'
 
 const SETTINGS_TABS: Array<{ value: SettingsTabId; label: string }> = [
   { value: 'rhythm', label: '提醒节奏' },
-  { value: 'schedule', label: '监控时间' },
+  { value: 'schedule', label: '提醒时间' },
   { value: 'library', label: '动作管理' },
   { value: 'appearance', label: '外观背景' },
   { value: 'camera', label: '镜头声音' },
@@ -37,6 +37,8 @@ interface SettingsViewProps {
   appearance: AppearanceConfig;
   effectiveTheme: 'light' | 'dark';
   systemAccentHex: string | null;
+  appVersion: string;
+  repoUrl: string;
   onUpdateSettings: (patch: Partial<SettingsConfig>) => void;
   onSaveAppearance: (cfg: AppearanceConfig) => void;
   onResetAppearance: () => void;
@@ -55,6 +57,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   appearance,
   effectiveTheme,
   systemAccentHex,
+  appVersion,
+  repoUrl,
   onUpdateSettings,
   onSaveAppearance,
   onResetAppearance,
@@ -72,6 +76,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [editing, setEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<FieldErrorMap>({});
+  const [touchedFields, setTouchedFields] = useState<string[]>([]);
+  const [submitAttempted, setSubmitAttempted] = useState(false);
   const [shaking, setShaking] = useState(false);
   const [revealFilterAllSeq, setRevealFilterAllSeq] = useState(0);
   const shakeTimerRef = useRef<number>(0);
@@ -100,40 +106,79 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   }, [settings, editing]);
 
-  // Live re-validation once errors are visible so fixing an invalid input clears its highlight immediately
-  const hasVisibleErrors = Object.keys(fieldErrors).length > 0 || formError !== null;
-
+  // Live validation: show positive inline hint immediately when a non-empty numeric value is out of bounds or non-integer,
+  // while keeping blank fields quiet until blur or clicking Save.
   useEffect(() => {
-    if (!editing || !hasVisibleErrors) return;
-    if (tab === 'rhythm') {
-      const res = validateRhythmDraft(rhythmDraft, settings);
-      if (res.ok) {
-        setFieldErrors({});
-        setFormError(null);
-      } else {
-        setFieldErrors(res.errors);
-        setFormError(res.summary);
+    if (!editing) return;
+    const validate = () => {
+      if (tab === 'rhythm') return validateRhythmDraft(rhythmDraft, settings);
+      if (tab === 'schedule') return validateScheduleDraft(scheduleDraft, settings);
+      if (tab === 'library') return validateLibraryDraft(libraryDraft, resolveExercises(settings));
+      return null;
+    };
+    const res = validate();
+    if (!res) return;
+    if (res.ok) {
+      setFieldErrors({});
+      setFormError(null);
+      return;
+    }
+    if (submitAttempted) {
+      setFieldErrors(res.errors);
+      setFormError(res.summary);
+      return;
+    }
+    const isNonEmptyNumericField = (key: string): boolean => {
+      if (tab === 'rhythm') {
+        const val = (rhythmDraft as unknown as Record<string, unknown>)[key];
+        return typeof val === 'string' && val.trim().length > 0;
       }
-    } else if (tab === 'schedule') {
-      const res = validateScheduleDraft(scheduleDraft, settings);
-      if (res.ok) {
-        setFieldErrors({});
-        setFormError(null);
-      } else {
-        setFieldErrors(res.errors);
-        setFormError(res.summary);
+      if (tab === 'schedule') {
+        if (key === 'startMonitorTime' || key === 'endMonitorTime' || key === 'lunchStart' || key === 'lunchEnd') {
+          return false;
+        }
+        const val = (scheduleDraft as unknown as Record<string, unknown>)[key];
+        return typeof val === 'string' && val.trim().length > 0;
       }
-    } else if (tab === 'library') {
-      const res = validateLibraryDraft(libraryDraft, resolveExercises(settings));
-      if (res.ok) {
-        setFieldErrors({});
-        setFormError(null);
-      } else {
-        setFieldErrors(res.errors);
-        setFormError(res.summary);
+      if (tab === 'library') {
+        const item = libraryDraft.items[key];
+        return Boolean(item && item.target.trim().length > 0);
+      }
+      return false;
+    };
+    const touchedSet = new Set(touchedFields);
+    const visible: FieldErrorMap = {};
+    for (const [k, msg] of Object.entries(res.errors)) {
+      if (touchedSet.has(k) || isNonEmptyNumericField(k)) {
+        visible[k] = msg;
       }
     }
-  }, [editing, hasVisibleErrors, tab, rhythmDraft, scheduleDraft, libraryDraft, settings]);
+    setFieldErrors(visible);
+    setFormError(null);
+  }, [editing, submitAttempted, touchedFields, tab, rhythmDraft, scheduleDraft, libraryDraft, settings]);
+
+  const handleFieldBlur = (fieldKey: string) => {
+    if (!editing) return;
+    const relatedKeys = [fieldKey];
+    if (fieldKey === 'startMonitorTime' || fieldKey === 'endMonitorTime') {
+      relatedKeys.push('startMonitorTime', 'endMonitorTime');
+    } else if (fieldKey === 'lunchStart' || fieldKey === 'lunchEnd') {
+      relatedKeys.push('lunchStart', 'lunchEnd');
+    } else if (fieldKey === 'microInterval') {
+      relatedKeys.push('macroInterval');
+    }
+    setTouchedFields((prev) => {
+      const next = new Set(prev);
+      let changed = false;
+      for (const k of relatedKeys) {
+        if (!next.has(k)) {
+          next.add(k);
+          changed = true;
+        }
+      }
+      return changed ? Array.from(next) : prev;
+    });
+  };
 
   const isEditableTab = tab === 'rhythm' || tab === 'schedule' || tab === 'library';
 
@@ -143,6 +188,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setLibraryDraft(makeLibraryDraft(settings));
     setFormError(null);
     setFieldErrors({});
+    setTouchedFields([]);
+    setSubmitAttempted(false);
     setEditing(false);
   };
 
@@ -162,6 +209,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setLibraryDraft(makeLibraryDraft(settings));
     setFormError(null);
     setFieldErrors({});
+    setTouchedFields([]);
+    setSubmitAttempted(false);
     setEditing(true);
   };
 
@@ -185,13 +234,16 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (tab === 'rhythm') {
       const res = validateRhythmDraft(rhythmDraft, settings);
       if (!res.ok) {
+        setSubmitAttempted(true);
         setFieldErrors(res.errors);
         setFormError(res.summary);
         triggerShake();
-        onToast('存在未通过校验的数值，请按提示修改后再保存');
+        onToast('请按提示填写正确的整数后再保存');
         focusFirstInvalidField(res.firstErrorKey);
         return;
       }
+      setSubmitAttempted(false);
+      setTouchedFields([]);
       setFieldErrors({});
       setFormError(null);
       onUpdateSettings(res.patch);
@@ -203,32 +255,38 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     if (tab === 'schedule') {
       const res = validateScheduleDraft(scheduleDraft, settings);
       if (!res.ok) {
+        setSubmitAttempted(true);
         setFieldErrors(res.errors);
         setFormError(res.summary);
         triggerShake();
-        onToast('存在不合法的时间或数值，请按提示修改后再保存');
+        onToast('请按提示核对时间和整数后再保存');
         focusFirstInvalidField(res.firstErrorKey);
         return;
       }
+      setSubmitAttempted(false);
+      setTouchedFields([]);
       setFieldErrors({});
       setFormError(null);
       onUpdateSettings(res.patch);
       setEditing(false);
-      onToast('已保存监控时间设置');
+      onToast('已保存提醒时间设置');
       return;
     }
 
     if (tab === 'library') {
       const res = validateLibraryDraft(libraryDraft, resolveExercises(settings));
       if (!res.ok) {
+        setSubmitAttempted(true);
         setFieldErrors(res.errors);
         setFormError(res.summary);
         triggerShake();
         setRevealFilterAllSeq((n) => n + 1);
-        onToast('动作数量需在 1 至 200 之间，请按提示修改后再保存');
+        onToast('动作单组数量请填写 1 至 200 的整数');
         window.setTimeout(() => focusFirstInvalidField(res.firstErrorKey), 40);
         return;
       }
+      setSubmitAttempted(false);
+      setTouchedFields([]);
       setFieldErrors({});
       setFormError(null);
       onUpdateSettings(res.patch);
@@ -286,6 +344,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 shaking={shaking}
                 animClass={paneAnimClass}
                 onDraftChange={setRhythmDraft}
+                onFieldBlur={handleFieldBlur}
               />
             )}
             {tab === 'schedule' && (
@@ -297,6 +356,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 shaking={shaking}
                 animClass={paneAnimClass}
                 onDraftChange={setScheduleDraft}
+                onFieldBlur={handleFieldBlur}
                 onTestNativeNotification={onTestNativeNotification}
                 onOpenSystemNotificationSettings={onOpenSystemNotificationSettings}
               />
@@ -312,6 +372,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 revealFilterAllSeq={revealFilterAllSeq}
                 animClass={paneAnimClass}
                 onDraftChange={setLibraryDraft}
+                onFieldBlur={handleFieldBlur}
               />
             )}
             {tab === 'appearance' && (
@@ -337,6 +398,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
             {tab === 'system' && (
               <SystemTab
                 settings={settings}
+                appVersion={appVersion}
+                repoUrl={repoUrl}
                 animClass={paneAnimClass}
                 onUpdateSettings={onUpdateSettings}
                 onOpenOnboarding={onOpenOnboarding}

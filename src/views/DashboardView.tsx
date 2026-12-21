@@ -30,7 +30,7 @@ function fmtCountdown(sec: number, phase: SchedulerSnapshot['phase'], startupSec
     case 'lunch-dnd':
       return '午休免打扰';
     case 'after-hours':
-      return '明日恢复';
+      return '休息时间';
     case 'paused-manual':
       return '已暂停提醒';
     case 'dnd-manual':
@@ -79,7 +79,7 @@ const QUICK_PARTS: QuickPartConfig[] = [
     icon: <IconBicepsFlexed size={18} />
   },
   {
-    title: '手部保养',
+    title: '手腕活络',
     countText: '7 动作',
     toneVar: 'var(--tone-6)',
     tier: 'micro',
@@ -403,10 +403,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="dash-dur-tag num-tab" data-g2="10">
                     {settings.microDuration} 分钟
                   </span>
-                  <div style={{ position: 'relative', zIndex: 1, maxWidth: '74%' }}>
-                    <div style={{ fontSize: 17, fontWeight: 800 }}>坐姿轻放松</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
-                      肩颈、上肢与手部舒展
+                  <div style={{ position: 'relative', zIndex: 1, maxWidth: '86%' }}>
+                    <div style={{ fontSize: 16, fontWeight: 800 }}>坐姿轻放松</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3 }}>
+                      肩颈、上肢与手腕舒展
                     </div>
                     <span className="dash-cta" data-g2="11">
                       <IconPlaySolid size={11} />
@@ -449,9 +449,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   <span className="dash-dur-tag num-tab" data-g2="10">
                     {settings.macroDuration} 分钟
                   </span>
-                  <div style={{ position: 'relative', zIndex: 1, maxWidth: '74%' }}>
-                    <div style={{ fontSize: 17, fontWeight: 800 }}>站立大锻炼</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
+                  <div style={{ position: 'relative', zIndex: 1, maxWidth: '86%' }}>
+                    <div style={{ fontSize: 16, fontWeight: 800 }}>站立大锻炼</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3 }}>
                       深蹲、开合步与背部激活
                     </div>
                     <span className="dash-cta" data-g2="11">

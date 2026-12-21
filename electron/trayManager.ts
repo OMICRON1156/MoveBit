@@ -103,7 +103,7 @@ export class TrayManager {
         tip = '动弹动弹 - 午休免打扰';
         break;
       case 'after-hours':
-        tip = '动弹动弹 - 今日监控已结束';
+        tip = '动弹动弹 - 当前为休息时间';
         break;
       case 'paused-manual':
         tip = `动弹动弹 - 已暂停 ${fmtMin(snap.manualPauseRemainingSec)}`;

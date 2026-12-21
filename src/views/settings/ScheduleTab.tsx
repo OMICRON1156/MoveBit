@@ -24,6 +24,7 @@ interface ScheduleTabProps {
   shaking: boolean;
   animClass: string;
   onDraftChange: React.Dispatch<React.SetStateAction<ScheduleDraft>>;
+  onFieldBlur: (fieldKey: string) => void;
   onTestNativeNotification: () => Promise<void>;
   onOpenSystemNotificationSettings: () => void;
 }
@@ -36,6 +37,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   shaking,
   animClass,
   onDraftChange,
+  onFieldBlur,
   onTestNativeNotification,
   onOpenSystemNotificationSettings
 }) => (
@@ -46,11 +48,11 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       </div>
     )}
 
-    <div className="set-section-sep">监控时段与启动缓冲</div>
+    <div className="set-section-sep">提醒时间与启动缓冲</div>
 
     <SettingRow
-      title="每日监控时段"
-      desc="仅在设定起止时间内计时和提醒（24 小时制 HH:mm，结束需晚于开始）"
+      title="每日提醒时间"
+      desc="仅在设定起止时间内计时和提醒"
       errorText={pickFirstError(fieldErrors, ['startMonitorTime', 'endMonitorTime'])}
       wrap
     >
@@ -75,30 +77,32 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       )}
       <G2TimeBox
         prefix="开始"
-        ariaLabel="开始监控时间"
+        ariaLabel="开始提醒时间"
         fieldKey="startMonitorTime"
         value={draft.startMonitorTime}
         frozen={!editing}
         invalid={Boolean(fieldErrors.startMonitorTime)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, startMonitorTime: v }))}
+        onBlur={() => onFieldBlur('startMonitorTime')}
       />
       <span className="s-unit">至</span>
       <G2TimeBox
         prefix="结束"
-        ariaLabel="结束监控时间"
+        ariaLabel="结束提醒时间"
         fieldKey="endMonitorTime"
         value={draft.endMonitorTime}
         frozen={!editing}
         invalid={Boolean(fieldErrors.endMonitorTime)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, endMonitorTime: v }))}
+        onBlur={() => onFieldBlur('endMonitorTime')}
       />
     </SettingRow>
 
     <SettingRow
       title="启动延迟缓冲"
-      desc="开机或启动程序后先等待指定分钟再进入首轮周期（范围 0 至 200，填 0 立即开始）"
+      desc="开机或启动程序后先等待指定分钟再进入首轮周期（填 0 立即开始）"
       errorText={fieldErrors.startupDelayMin || null}
     >
       <G2NumberBox
@@ -111,6 +115,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         invalid={Boolean(fieldErrors.startupDelayMin)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, startupDelayMin: v }))}
+        onBlur={() => onFieldBlur('startupDelayMin')}
       />
     </SettingRow>
 
@@ -120,8 +125,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       title="仅操作电脑时推进计时"
       desc={
         draft.activeTrackingOnly
-          ? '超过 1 分钟无键鼠操作自动冻结，长时间离开后重置本轮（范围 1 至 200 分钟）'
-          : '已关闭，监控时段内将按固定时间持续计时（锁屏仍暂停）'
+          ? '超过 1 分钟无键鼠操作自动冻结，长时间离开后重置本轮'
+          : '已关闭，提醒时间内将按固定时间持续计时（锁屏仍暂停）'
       }
       errorText={fieldErrors.idleResetMin || null}
       wrap
@@ -138,6 +143,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         shaking={shaking}
         width={36}
         onChange={(v) => onDraftChange((d) => ({ ...d, idleResetMin: v }))}
+        onBlur={() => onFieldBlur('idleResetMin')}
       />
       <button
         type="button"
@@ -150,7 +156,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
     <SettingRow
       title="午休免打扰"
-      desc="设定午休时段内暂停计时与提醒（需位于每日监控时段内）"
+      desc="设定午休期间暂停计时与提醒"
       errorText={pickFirstError(fieldErrors, ['lunchStart', 'lunchEnd'])}
       wrap
     >
@@ -163,6 +169,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         invalid={Boolean(fieldErrors.lunchStart)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, lunchStart: v }))}
+        onBlur={() => onFieldBlur('lunchStart')}
       />
       <span className="s-unit">至</span>
       <G2TimeBox
@@ -174,6 +181,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         invalid={Boolean(fieldErrors.lunchEnd)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, lunchEnd: v }))}
+        onBlur={() => onFieldBlur('lunchEnd')}
       />
       <button
         type="button"
@@ -229,7 +237,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 
     <SettingRow
       title="会议与全屏视频避让"
-      desc="摄像头占用或全屏播放时不打断当前演示，改发系统通知并顺延（缓冲范围 0 至 200 分钟）"
+      desc="摄像头占用或全屏播放时不打断当前演示，改发系统通知并顺延"
       errorText={fieldErrors.postMeetingBufferMin || null}
       wrap
     >
@@ -245,6 +253,7 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         shaking={shaking}
         width={36}
         onChange={(v) => onDraftChange((d) => ({ ...d, postMeetingBufferMin: v }))}
+        onBlur={() => onFieldBlur('postMeetingBufferMin')}
       />
       <button
         type="button"

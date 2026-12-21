@@ -130,8 +130,8 @@ export class WindowManager {
     }
 
     const winOptions: BrowserWindowConstructorOptions = {
-      width: 1080,
-      height: 740,
+      width: 960,
+      height: 660,
       minWidth: 860,
       minHeight: 620,
       show: false,

@@ -56,7 +56,7 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
             </div>
             <div className="setting-row" data-g2="14">
               <div>
-                <div className="setting-title">每日结束监控</div>
+                <div className="setting-title">每日结束提醒</div>
               </div>
               <FluentSelect
                 value={settings.endMonitorTime}

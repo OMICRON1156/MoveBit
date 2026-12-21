@@ -106,6 +106,8 @@ export const App: React.FC = () => {
             scheduler={scheduler}
             effectiveTheme={effectiveTheme}
             systemAccentHex={systemAccentHex}
+            appVersion={boot.appVersion || '0.3.1'}
+            repoUrl={boot.repoUrl || 'https://github.com/OMICRON1156/MoveBit'}
             onUpdateSettings={handleUpdateSettings}
             onSaveAppearance={handleSaveAppearance}
             onResetAppearance={handleResetAppearance}

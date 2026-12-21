@@ -9,6 +9,7 @@ interface RhythmTabProps {
   shaking: boolean;
   animClass: string;
   onDraftChange: React.Dispatch<React.SetStateAction<RhythmDraft>>;
+  onFieldBlur: (fieldKey: string) => void;
 }
 
 export const RhythmTab: React.FC<RhythmTabProps> = ({
@@ -18,7 +19,8 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
   fieldErrors,
   shaking,
   animClass,
-  onDraftChange
+  onDraftChange,
+  onFieldBlur
 }) => (
   <div key="pane-rhythm" className={`set-pane ${animClass}`}>
     {error && (
@@ -29,7 +31,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
 
     <SettingRow
       title="轻放松节奏"
-      desc={draft.microEnabled ? '坐姿舒缓间隔与单次时长（范围 1 至 200 分钟）' : '已关闭轻放松定时提醒，仍可在今日看板随时手动开启'}
+      desc={draft.microEnabled ? '坐姿舒缓间隔与单次时长' : '已关闭轻放松定时提醒，仍可在今日看板随时手动开启'}
       errorText={pickFirstError(fieldErrors, ['microInterval', 'microDuration'])}
       wrap
     >
@@ -44,6 +46,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.microInterval)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, microInterval: v }))}
+        onBlur={() => onFieldBlur('microInterval')}
       />
       <G2NumberBox
         prefix="放松"
@@ -56,6 +59,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.microDuration)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, microDuration: v }))}
+        onBlur={() => onFieldBlur('microDuration')}
       />
       <button
         type="button"
@@ -70,7 +74,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
       title="大锻炼节奏"
       desc={
         draft.macroEnabled
-          ? '与轻放松重合时自动升级为站立大锻炼（范围 1 至 200 分钟）'
+          ? '与轻放松重合时自动升级为站立大锻炼'
           : '已关闭大锻炼定时提醒，仍可在今日看板随时手动开启'
       }
       errorText={pickFirstError(fieldErrors, ['macroInterval', 'macroDuration'])}
@@ -87,6 +91,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.macroInterval)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, macroInterval: v }))}
+        onBlur={() => onFieldBlur('macroInterval')}
       />
       <G2NumberBox
         prefix="锻炼"
@@ -99,6 +104,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.macroDuration)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, macroDuration: v }))}
+        onBlur={() => onFieldBlur('macroDuration')}
       />
       <button
         type="button"
@@ -111,7 +117,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
 
     <SettingRow
       title="默认推迟与温和提醒"
-      desc="稍后提醒时长与连续推迟提示（提示次数填 0 关闭提示，上限 200）"
+      desc="稍后提醒时长与连续推迟提示（提示次数填 0 关闭）"
       errorText={pickFirstError(fieldErrors, ['defaultSnooze', 'nudgeAfterSnoozes'])}
     >
       <G2NumberBox
@@ -124,6 +130,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.defaultSnooze)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, defaultSnooze: v }))}
+        onBlur={() => onFieldBlur('defaultSnooze')}
       />
       <G2NumberBox
         prefix="连续"
@@ -136,6 +143,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         shaking={shaking}
         width={34}
         onChange={(v) => onDraftChange((d) => ({ ...d, nudgeAfterSnoozes: v }))}
+        onBlur={() => onFieldBlur('nudgeAfterSnoozes')}
       />
     </SettingRow>
 
@@ -154,6 +162,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.restBetweenSec)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, restBetweenSec: v }))}
+        onBlur={() => onFieldBlur('restBetweenSec')}
       />
       <G2NumberBox
         prefix="目标"
@@ -165,6 +174,7 @@ export const RhythmTab: React.FC<RhythmTabProps> = ({
         invalid={Boolean(fieldErrors.dailyGoalMin)}
         shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, dailyGoalMin: v }))}
+        onBlur={() => onFieldBlur('dailyGoalMin')}
       />
     </SettingRow>
   </div>

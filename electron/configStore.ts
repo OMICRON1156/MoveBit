@@ -12,15 +12,32 @@ import {
   sanitizeSettings
 } from './sharedTypes';
 
+const MAX_UPGRADE_BACKUPS = 3;
+
+export interface AppVersionMeta {
+  lastAppVersion: string;
+  previousVersion?: string | null;
+  updatedAt: string;
+}
+
+export interface UpgradePrepResult {
+  upgraded: boolean;
+  previousVersion: string | null;
+  backupDir: string | null;
+}
+
 export class ConfigStore extends EventEmitter {
   public readonly dataDir: string;
   public readonly appearancePath: string;
   public readonly settingsPath: string;
   public readonly historyPath: string;
+  public readonly metaPath: string;
+  public readonly backupsDir: string;
 
   private appearance: AppearanceConfig;
   private settings: SettingsConfig;
   private history: HistoryStoreData;
+  private readonly hadExistingFilesOnInit: boolean;
   private watcher: fs.FSWatcher | null = null;
   private watchDebounce: NodeJS.Timeout | null = null;
   private suppressWatchUntil = 0;
@@ -32,10 +49,100 @@ export class ConfigStore extends EventEmitter {
     this.appearancePath = path.join(this.dataDir, 'appearance.json');
     this.settingsPath = path.join(this.dataDir, 'settings.json');
     this.historyPath = path.join(this.dataDir, 'history.json');
+    this.metaPath = path.join(this.dataDir, 'meta.json');
+    this.backupsDir = path.join(this.dataDir, 'backups');
+    this.hadExistingFilesOnInit =
+      fs.existsSync(this.settingsPath) || fs.existsSync(this.appearancePath) || fs.existsSync(this.historyPath);
 
     this.appearance = this.loadOrInitAppearance();
     this.settings = this.loadOrInitSettings();
     this.history = this.loadOrInitHistory();
+  }
+
+  /**
+   * Runs once on startup to detect an upgrade from an earlier MoveBit version:
+   * - Creates a rolling safety snapshot of settings/appearance/history under data/backups/ (keeps last 3)
+   * - Persists schema-sanitized settings & appearance so newly added defaults are cleanly saved
+   * - Updates data/meta.json with the current app version
+   */
+  public prepareForAppVersion(currentVersion: string): UpgradePrepResult {
+    const cleanVer = String(currentVersion || '').trim().replace(/^[vV]/, '') || '0.0.0';
+    let previousVersion: string | null = null;
+    if (fs.existsSync(this.metaPath)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(this.metaPath, 'utf8')) as Partial<AppVersionMeta>;
+        if (typeof parsed?.lastAppVersion === 'string' && parsed.lastAppVersion.trim()) {
+          previousVersion = parsed.lastAppVersion.trim().replace(/^[vV]/, '');
+        }
+      } catch {
+        previousVersion = null;
+      }
+    }
+
+    if (previousVersion === cleanVer) {
+      return { upgraded: false, previousVersion, backupDir: null };
+    }
+
+    const isUpgradeFromLegacy = previousVersion === null && this.hadExistingFilesOnInit;
+    const isUpgradeFromTracked = previousVersion !== null && previousVersion !== cleanVer;
+    let backupDir: string | null = null;
+
+    if (isUpgradeFromLegacy || isUpgradeFromTracked) {
+      const fromTag = previousVersion ? `v${previousVersion}` : 'legacy';
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const safeFolder = `pre-${cleanVer}-from-${fromTag}-${stamp}`.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const targetDir = path.join(this.backupsDir, safeFolder);
+      try {
+        fs.mkdirSync(targetDir, { recursive: true });
+        for (const file of ['settings.json', 'appearance.json', 'history.json', 'meta.json']) {
+          const src = path.join(this.dataDir, file);
+          if (fs.existsSync(src)) {
+            fs.copyFileSync(src, path.join(targetDir, file));
+          }
+        }
+        backupDir = targetDir;
+        this.pruneOldBackups();
+      } catch (err) {
+        console.warn('[ConfigStore] Upgrade backup skipped:', (err as Error).message);
+      }
+
+      // Persist migrated/sanitized configs with any new default fields cleanly populated
+      this.suppressWatchUntil = Date.now() + 450;
+      this.atomicWriteJson(this.settingsPath, this.settings);
+      this.atomicWriteJson(this.appearancePath, this.appearance);
+    }
+
+    const nextMeta: AppVersionMeta = {
+      lastAppVersion: cleanVer,
+      previousVersion: isUpgradeFromLegacy ? 'legacy' : previousVersion,
+      updatedAt: new Date().toISOString()
+    };
+    this.atomicWriteJson(this.metaPath, nextMeta);
+
+    return {
+      upgraded: isUpgradeFromLegacy || isUpgradeFromTracked,
+      previousVersion: isUpgradeFromLegacy ? 'legacy' : previousVersion,
+      backupDir
+    };
+  }
+
+  private pruneOldBackups(): void {
+    try {
+      if (!fs.existsSync(this.backupsDir)) return;
+      const entries = fs
+        .readdirSync(this.backupsDir, { withFileTypes: true })
+        .filter((e) => e.isDirectory())
+        .map((e) => {
+          const full = path.join(this.backupsDir, e.name);
+          return { full, mtimeMs: fs.statSync(full).mtimeMs };
+        })
+        .sort((a, b) => b.mtimeMs - a.mtimeMs);
+      for (const stale of entries.slice(MAX_UPGRADE_BACKUPS)) {
+        fs.rmSync(stale.full, { recursive: true, force: true });
+      }
+    } catch {
+      // Best-effort cleanup
+    }
   }
 
   private atomicWriteJson(filePath: string, payload: unknown): void {

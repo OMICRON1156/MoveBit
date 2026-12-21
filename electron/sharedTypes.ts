@@ -1,3 +1,18 @@
+export const GITHUB_REPO_URL = 'https://github.com/OMICRON1156/MoveBit';
+export const GITHUB_RELEASES_URL = 'https://github.com/OMICRON1156/MoveBit/releases';
+
+export interface UpdateCheckResult {
+  status: 'up-to-date' | 'update-available' | 'error';
+  currentVersion: string;
+  latestVersion: string | null;
+  releaseUrl: string;
+  recommendedAssetName: string | null;
+  publishedAt: string | null;
+  checkedAt: number;
+  fromCache: boolean;
+  errorReason?: string;
+}
+
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type AccentPresetKey = 'sapphire' | 'glacier' | 'iris' | 'rose' | 'titanium' | 'system';
 export type ExerciseTier = 'micro' | 'macro';

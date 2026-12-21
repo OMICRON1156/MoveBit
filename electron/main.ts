@@ -7,8 +7,15 @@ import { createPlatformAdapter, resolveAppDataDir } from './platform';
 import type { PlatformAdapter } from './platform/types';
 import { BreakScheduler, formatDateKey } from './scheduler';
 import { TrayManager } from './trayManager';
+import { UpdateChecker, isAllowedExternalUrl } from './updateChecker';
 import { WindowManager } from './windowManager';
-import type { ExerciseTier, HistoryRecord, SessionStatus, SettingsConfig } from './sharedTypes';
+import {
+  GITHUB_REPO_URL,
+  type ExerciseTier,
+  type HistoryRecord,
+  type SessionStatus,
+  type SettingsConfig
+} from './sharedTypes';
 
 // Ensure Web Audio chimes play immediately even in auto-triggered or HUD-only windows
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -52,6 +59,7 @@ let platform: PlatformAdapter;
 let windowManager: WindowManager;
 let trayManager: TrayManager;
 let scheduler: BreakScheduler;
+let updateChecker: UpdateChecker;
 let tickInterval: NodeJS.Timeout | null = null;
 let pendingOverlayTimer: NodeJS.Timeout | null = null;
 let passiveToastTimer: NodeJS.Timeout | null = null;
@@ -353,8 +361,21 @@ function registerIpc(): void {
     scheduler: scheduler.getSnapshot(),
     shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
     systemAccentHex: platform.getSystemAccentHex(),
-    platform: process.platform
+    platform: process.platform,
+    arch: process.arch,
+    appVersion: app.getVersion(),
+    repoUrl: GITHUB_REPO_URL
   }));
+
+  ipcMain.handle('app:check-update', (_e, opts?: { force?: boolean }) => {
+    return updateChecker.check(Boolean(opts?.force));
+  });
+
+  ipcMain.handle('app:open-external', async (_e, url: string) => {
+    if (!isAllowedExternalUrl(url)) return false;
+    await shell.openExternal(url.trim());
+    return true;
+  });
 
   ipcMain.handle('settings:update', (_e, patch: Partial<SettingsConfig>) => {
     const updated = configStore.updateSettings(patch);
@@ -550,7 +571,18 @@ app.whenReady().then(() => {
   platform = createPlatformAdapter();
   const dataDir = resolveDataDir();
   configStore = new ConfigStore(dataDir);
+  const upgradePrep = configStore.prepareForAppVersion(app.getVersion());
+  if (upgradePrep.upgraded && configStore.getSettings().autoStart) {
+    // Re-register login auto-start so upgraded installs always point to the newest executable path
+    platform.setAutoStart(true);
+  }
   configStore.startWatchingAppearance();
+  updateChecker = new UpdateChecker({
+    currentVersion: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    fetcher: (url, init) => net.fetch(url, init)
+  });
 
   const extIcons = resolveExternalIcons(dataDir);
   externalIconPngPath = extIcons.png;

@@ -56,6 +56,8 @@ nsis:
   language: "2052"
   displayLanguageSelector: false
   deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  include: build/installer.nsh
 mac:
   target:
     - target: dmg

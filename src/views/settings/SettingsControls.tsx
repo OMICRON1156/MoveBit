@@ -92,11 +92,12 @@ export function parseIntField(
   label: string
 ): { ok: true; value: number } | { ok: false; error: string } {
   const trimmed = raw.trim();
-  if (!trimmed) return { ok: false, error: `${label}不能为空，请填写 ${min} 至 ${max} 的整数` };
-  if (!/^\d+$/.test(trimmed)) return { ok: false, error: `${label}请填写有效整数` };
+  if (!trimmed || !/^\d+$/.test(trimmed)) {
+    return { ok: false, error: `${label}请填写 ${min} 至 ${max} 的整数` };
+  }
   const n = Number(trimmed);
-  if (!Number.isInteger(n) || n < min || n > max) {
-    return { ok: false, error: `${label}需在 ${min} 至 ${max} 之间` };
+  if (!Number.isSafeInteger(n) || n < min || n > max) {
+    return { ok: false, error: `${label}请填写 ${min} 至 ${max} 的整数` };
   }
   return { ok: true, value: n };
 }
@@ -106,13 +107,13 @@ export function parseTimeField(
   label: string
 ): { ok: true; value: string; minutes: number } | { ok: false; error: string } {
   const normalized = raw.trim().replace(/：/g, ':');
-  if (!normalized) return { ok: false, error: `${label}不能为空，请按 HH:mm 格式填写（例如 08:30）` };
+  if (!normalized) return { ok: false, error: `${label}请按 HH:mm 格式填写（例如 08:30）` };
   const m = /^(\d{1,2}):(\d{2})$/.exec(normalized);
-  if (!m) return { ok: false, error: `${label}格式应为 HH:mm（例如 08:30）` };
+  if (!m) return { ok: false, error: `${label}请按 HH:mm 格式填写（例如 08:30）` };
   const hh = Number(m[1]);
   const mm = Number(m[2]);
   if (hh < 0 || hh > 23 || mm < 0 || mm > 59) {
-    return { ok: false, error: `${label}需在 00:00 至 23:59 之间` };
+    return { ok: false, error: `${label}请填写 00:00 至 23:59 之间的时间` };
   }
   return {
     ok: true,
@@ -197,15 +198,15 @@ export function validateScheduleDraft(
 ): ValidationOutcome<Partial<SettingsConfig>> {
   const errors: FieldErrorMap = {};
 
-  const startT = parseTimeField(draft.startMonitorTime, '开始监控时间');
+  const startT = parseTimeField(draft.startMonitorTime, '开始提醒时间');
   if (!startT.ok) errors.startMonitorTime = startT.error;
 
-  const endT = parseTimeField(draft.endMonitorTime, '结束监控时间');
+  const endT = parseTimeField(draft.endMonitorTime, '结束提醒时间');
   if (!endT.ok) errors.endMonitorTime = endT.error;
 
   const monitorRangeValid = startT.ok && endT.ok && endT.minutes > startT.minutes;
   if (startT.ok && endT.ok && endT.minutes <= startT.minutes) {
-    errors.endMonitorTime = '结束监控时间必须晚于开始监控时间';
+    errors.endMonitorTime = '结束提醒时间需晚于开始提醒时间';
   }
 
   const startupDelay = parseIntField(draft.startupDelayMin, 0, 200, '启动延迟缓冲');
@@ -227,13 +228,13 @@ export function validateScheduleDraft(
 
     if (ls.ok && le.ok) {
       if (le.minutes <= ls.minutes) {
-        errors.lunchEnd = '午休结束时间必须晚于午休开始时间';
+        errors.lunchEnd = '午休结束时间需晚于午休开始时间';
       } else if (monitorRangeValid) {
         if (ls.minutes <= startT.minutes) {
-          errors.lunchStart = '午休开始时间需晚于每日监控开始时间';
+          errors.lunchStart = '午休开始时间需晚于每日提醒开始时间';
         }
         if (le.minutes >= endT.minutes) {
-          errors.lunchEnd = '午休结束时间需早于每日监控结束时间';
+          errors.lunchEnd = '午休结束时间需早于每日提醒结束时间';
         }
       }
       lunchStartVal = ls.value;
@@ -315,7 +316,7 @@ export function pickFirstError(errors: FieldErrorMap, keys: string[]): string | 
 }
 
 export const SettingRow: React.FC<{
-  title: string;
+  title: React.ReactNode;
   desc: string;
   wrap?: boolean;
   errorText?: string | null;
@@ -342,6 +343,7 @@ export const G2NumberBox: React.FC<{
   suffix?: string;
   value: string;
   onChange: (next: string) => void;
+  onBlur?: () => void;
   frozen: boolean;
   disabled?: boolean;
   invalid?: boolean;
@@ -354,6 +356,7 @@ export const G2NumberBox: React.FC<{
   suffix,
   value,
   onChange,
+  onBlur,
   frozen,
   disabled = false,
   invalid = false,
@@ -373,14 +376,15 @@ export const G2NumberBox: React.FC<{
       {prefix && <span className="s-input-affix">{prefix}</span>}
       <input
         type="text"
-        inputMode="numeric"
+        inputMode="decimal"
         className="s-input num-tab"
         style={{ width }}
         aria-label={ariaLabel}
         aria-invalid={invalid && !isLocked ? true : undefined}
         value={value}
         disabled={isLocked}
-        onChange={(e) => onChange(e.target.value.replace(/[^\d]/g, '').slice(0, 4))}
+        onChange={(e) => onChange(e.target.value.slice(0, 8))}
+        onBlur={onBlur}
       />
       {suffix && <span className="s-input-affix">{suffix}</span>}
     </label>
@@ -391,13 +395,14 @@ export const G2TimeBox: React.FC<{
   prefix?: string;
   value: string;
   onChange: (next: string) => void;
+  onBlur?: () => void;
   frozen: boolean;
   disabled?: boolean;
   invalid?: boolean;
   shaking?: boolean;
   fieldKey?: string;
   ariaLabel: string;
-}> = ({ prefix, value, onChange, frozen, disabled = false, invalid = false, shaking = false, fieldKey, ariaLabel }) => {
+}> = ({ prefix, value, onChange, onBlur, frozen, disabled = false, invalid = false, shaking = false, fieldKey, ariaLabel }) => {
   const isLocked = frozen || disabled;
   return (
     <label
@@ -418,6 +423,7 @@ export const G2TimeBox: React.FC<{
         value={value}
         disabled={isLocked}
         onChange={(e) => onChange(e.target.value.replace(/[^\d:：]/g, '').replace(/：/g, ':').slice(0, 5))}
+        onBlur={onBlur}
       />
     </label>
   );

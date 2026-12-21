@@ -271,7 +271,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
                     {data.partSubtitle}
                   </span>
                 </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <div className="rec-part-list">
                   {data.partBreakdown.map((p, idx) => {
                     const relWidth = maxPartPct > 0 && p.pct > 0 ? (p.pct / maxPartPct) * 100 : 0;
                     const isMax = maxPartPct > 0 && relWidth >= 99.9;

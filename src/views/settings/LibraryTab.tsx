@@ -27,6 +27,7 @@ interface LibraryTabProps {
   revealFilterAllSeq: number;
   animClass: string;
   onDraftChange: React.Dispatch<React.SetStateAction<LibraryDraft>>;
+  onFieldBlur: (fieldKey: string) => void;
 }
 
 export const LibraryTab: React.FC<LibraryTabProps> = ({
@@ -38,7 +39,8 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
   shaking,
   revealFilterAllSeq,
   animClass,
-  onDraftChange
+  onDraftChange,
+  onFieldBlur
 }) => {
   const [libFilter, setLibFilter] = useState<'all' | 'micro' | 'hand' | 'macro'>('all');
   const [previewEx, setPreviewEx] = useState<ResolvedExercise | null>(null);
@@ -163,6 +165,7 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                         items: { ...d.items, [ex.id]: { ...draftItem, target: v } }
                       }))
                     }
+                    onBlur={() => onFieldBlur(ex.id)}
                   />
                   <button
                     type="button"

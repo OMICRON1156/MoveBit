@@ -12,6 +12,8 @@ export {
   DEFAULT_APPEARANCE,
   DEFAULT_FIGURE_ACRYLIC,
   DEFAULT_SETTINGS,
+  GITHUB_RELEASES_URL,
+  GITHUB_REPO_URL,
   sanitizeAppearance,
   sanitizeSettings
 } from '../../electron/sharedTypes';
@@ -37,6 +39,7 @@ export type {
   StrictnessLevel,
   ThemeAcrylicConfig,
   ThemeMode,
+  UpdateCheckResult,
   WorkoutDisplayMode
 } from '../../electron/sharedTypes';
 
@@ -86,6 +89,9 @@ export interface BootstrapPayload {
   shouldUseDarkColors: boolean;
   systemAccentHex: string | null;
   platform?: string;
+  arch?: string;
+  appVersion?: string;
+  repoUrl?: string;
 }
 
 export interface MoveBitBridge {
@@ -96,6 +102,8 @@ export interface MoveBitBridge {
   resetAppearance: () => Promise<AppearanceConfig>;
   openAppearanceFile: () => Promise<boolean>;
   openDataFolder: () => Promise<boolean>;
+  checkUpdate: (force?: boolean) => Promise<import('../../electron/sharedTypes').UpdateCheckResult>;
+  openExternalUrl: (url: string) => Promise<boolean>;
   getHistory: () => Promise<HistoryRecord[]>;
   clearHistory: () => Promise<HistoryRecord[]>;
   startWorkout: (tier: ExerciseTier, customExerciseIds?: string[]) => Promise<boolean>;

@@ -82,4 +82,35 @@ describe('ConfigStore & Appearance JSON Safety', () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it('backs up existing user data on app version upgrades and prunes old snapshots to the latest 3', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'movebit-upgrade-'));
+    try {
+      // Fresh install writes meta.json without creating unnecessary backup directory
+      const fresh = new ConfigStore(tmpDir);
+      const firstRun = fresh.prepareForAppVersion('0.3.0');
+      expect(firstRun.upgraded).toBe(false);
+      expect(fs.existsSync(fresh.metaPath)).toBe(true);
+      expect(fs.existsSync(fresh.backupsDir)).toBe(false);
+
+      // Persist a custom setting that must survive across upgrades
+      fresh.updateSettings({ dailyGoalMin: 35 });
+
+      // Simulate 5 sequential version upgrades; backup folder must retain at most 3 snapshots
+      const versions = ['0.3.1', '0.3.2', '0.3.3', '0.4.0', '0.5.0'];
+      for (const ver of versions) {
+        const nextStore = new ConfigStore(tmpDir);
+        const prep = nextStore.prepareForAppVersion(ver);
+        expect(prep.upgraded).toBe(true);
+        expect(prep.backupDir && fs.existsSync(prep.backupDir)).toBe(true);
+        expect(nextStore.getSettings().dailyGoalMin).toBe(35);
+      }
+
+      const backupFolders = fs.readdirSync(fresh.backupsDir);
+      expect(backupFolders.length).toBeLessThanOrEqual(3);
+      expect(backupFolders.length).toBeGreaterThanOrEqual(1);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

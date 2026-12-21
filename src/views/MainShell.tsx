@@ -29,6 +29,8 @@ interface MainShellProps {
   scheduler: SchedulerSnapshot;
   effectiveTheme: 'light' | 'dark';
   systemAccentHex: string | null;
+  appVersion: string;
+  repoUrl: string;
   onUpdateSettings: (patch: Partial<SettingsConfig>) => void;
   onSaveAppearance: (cfg: AppearanceConfig) => void;
   onResetAppearance: () => void;
@@ -42,6 +44,8 @@ export const MainShell: React.FC<MainShellProps> = ({
   scheduler,
   effectiveTheme,
   systemAccentHex,
+  appVersion,
+  repoUrl,
   onUpdateSettings,
   onSaveAppearance,
   onResetAppearance,
@@ -124,7 +128,7 @@ export const MainShell: React.FC<MainShellProps> = ({
       case 'lunch-dnd':
         return '午休免打扰';
       case 'after-hours':
-        return '监控时段外';
+        return '休息时间';
       case 'paused-manual':
         return '提醒已暂停';
       case 'dnd-manual':
@@ -183,6 +187,8 @@ export const MainShell: React.FC<MainShellProps> = ({
                 appearance={appearance}
                 effectiveTheme={effectiveTheme}
                 systemAccentHex={systemAccentHex}
+                appVersion={appVersion}
+                repoUrl={repoUrl}
                 onUpdateSettings={onUpdateSettings}
                 onSaveAppearance={onSaveAppearance}
                 onResetAppearance={() => {
