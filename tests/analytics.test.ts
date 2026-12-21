@@ -74,16 +74,19 @@ describe('Analytics Engine (5 Split Body Parts + Snack Ladder + Fixed 5x7 Mon He
     expect(computeStreakDays(sampleRecords, now)).toBe(2);
   });
 
-  it('converts kcal into calibrated everyday snack equivalents', () => {
+  it('converts kcal into calibrated motivating snack equivalents without fruits/veggies', () => {
     expect(formatSnackEquivalent(0)).toBe('');
-    expect(formatSnackEquivalent(24)).toBe('约 1 粒奶糖');
+    expect(formatSnackEquivalent(24)).toBe('约 1 颗奶糖');
     expect(formatSnackEquivalent(48)).toBe('约 1 块奥利奥');
-    expect(formatSnackEquivalent(72)).toBe('约 1 瓶养乐多');
-    expect(formatSnackEquivalent(118)).toBe('约 1 个苹果');
+    expect(formatSnackEquivalent(74)).toBe('约 1 颗费列罗');
+    expect(formatSnackEquivalent(118)).toBe('约 1 个蛋黄派');
     expect(formatSnackEquivalent(148)).toBe('约 1 听可乐');
-    expect(formatSnackEquivalent(190)).toBe('约 1 小包薯片');
+    expect(formatSnackEquivalent(195)).toBe('约 1 小包薯片');
     expect(formatSnackEquivalent(260)).toBe('约 1 个蛋挞');
-    expect(formatSnackEquivalent(380)).toBe('约 1 杯轻乳茶');
+    expect(formatSnackEquivalent(340)).toBe('约 1 份中薯条');
+    expect(formatSnackEquivalent(450)).toBe('约 1 杯珍珠奶茶');
+    expect(formatSnackEquivalent(580)).toBe('约 1 个炸鸡汉堡');
+    expect(formatSnackEquivalent(920)).toBe('约 2 杯珍珠奶茶');
   });
 
   it('aggregates done and partial workouts into today summary with 5 body parts', () => {
@@ -91,7 +94,7 @@ describe('Analytics Engine (5 Split Body Parts + Snack Ladder + Fixed 5x7 Mon He
     expect(today.totalMinutes).toBe(13);
     expect(today.totalReps).toBe(52);
     expect(today.totalKcal).toBe(126);
-    expect(today.snackEquivalent).toBe('约 1 个苹果');
+    expect(today.snackEquivalent).toBe('约 1 个蛋黄派');
     expect(today.todayRecords.length).toBe(2);
     expect(today.bodyPartPercentages.length).toBe(6);
     expect(today.bodyPartPercentages.reduce((s, p) => s + p.pct, 0)).toBe(100);

@@ -65,7 +65,12 @@ export class TrayManager {
 
   public updateFromSnapshot(snap: SchedulerSnapshot): void {
     if (!this.tray) return;
-    const paused = snap.phase === 'dnd-manual' || snap.phase === 'paused-manual' || snap.phase === 'after-hours' || snap.phase === 'lunch-dnd';
+    const paused =
+      snap.phase === 'dnd-manual' ||
+      snap.phase === 'paused-manual' ||
+      snap.phase === 'after-hours' ||
+      snap.phase === 'lunch-dnd' ||
+      snap.phase === 'all-disabled';
     if (paused !== this.lastIconPaused) {
       this.lastIconPaused = paused;
       this.tray.setImage(this.loadTrayIcon(paused ? this.pausedIconPath : this.activeIconPath));
@@ -81,8 +86,15 @@ export class TrayManager {
       case 'startup-delay':
         tip = `动弹动弹 - 开机等待 ${fmtMin(snap.startupDelayRemainingSec)}`;
         break;
-      case 'active':
-        tip = `动弹动弹 - 轻放松 ${fmtMin(snap.microRemainingSec)} / 站立锻炼 ${fmtMin(snap.macroRemainingSec)}`;
+      case 'active': {
+        const parts: string[] = [];
+        if (snap.microEnabled) parts.push(`轻放松 ${fmtMin(snap.microRemainingSec)}`);
+        if (snap.macroEnabled) parts.push(`站立锻炼 ${fmtMin(snap.macroRemainingSec)}`);
+        tip = parts.length > 0 ? `动弹动弹 - ${parts.join(' / ')}` : '动弹动弹 - 定时提醒已关闭';
+        break;
+      }
+      case 'all-disabled':
+        tip = '动弹动弹 - 定时提醒已关闭';
         break;
       case 'idle-paused':
         tip = '动弹动弹 - 离开暂停中';

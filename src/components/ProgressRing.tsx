@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 
 interface ProgressRingProps {
   percent: number;
@@ -13,6 +13,13 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({ percent, size, strok
   const c = 2 * Math.PI * r;
   const clamped = Math.min(100, Math.max(0, percent));
   const offset = c * (1 - clamped / 100);
+
+  const prevLabelRef = useRef<string>(label);
+  const popSeqRef = useRef<number>(0);
+  if (prevLabelRef.current !== label) {
+    prevLabelRef.current = label;
+    popSeqRef.current += 1;
+  }
 
   return (
     <div
@@ -42,7 +49,17 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({ percent, size, strok
         />
       </svg>
       <div style={{ position: 'absolute', textAlign: 'center' }}>
-        <div style={{ fontSize: size > 110 ? 26 : 16, fontWeight: 700, fontFamily: 'var(--font-display)', fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>
+        <div
+          key={popSeqRef.current}
+          className={popSeqRef.current > 0 ? 'ring-label-pop' : undefined}
+          style={{
+            fontSize: size > 110 ? 26 : 16,
+            fontWeight: 700,
+            fontFamily: 'var(--font-display)',
+            fontVariantNumeric: 'tabular-nums',
+            lineHeight: 1.1
+          }}
+        >
           {label}
         </div>
         {sublabel && (

@@ -88,27 +88,29 @@ export function FluentSelect<T extends string | number>({
       {open && (
         <div className="f-combo-menu-wrap">
           <div className="f-combo-ambient" aria-hidden="true" />
-          <div className="f-combo-menu" role="listbox" data-g2="14" data-g2-stroke="var(--input-border)">
-            {options.map((opt) => {
-              const isSel = String(opt.value) === String(value);
-              return (
-                <button
-                  key={String(opt.value)}
-                  type="button"
-                  role="option"
-                  aria-selected={isSel}
-                  className={`f-combo-opt ${isSel ? 'selected' : ''}`}
-                  data-g2="9"
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                >
-                  <span>{opt.label}</span>
-                  {isSel && <IconCheck size={13} />}
-                </button>
-              );
-            })}
+          <div className="f-combo-menu-shell" data-g2="14" data-g2-stroke="var(--input-border)">
+            <div className="f-combo-menu" role="listbox">
+              {options.map((opt) => {
+                const isSel = String(opt.value) === String(value);
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    role="option"
+                    aria-selected={isSel}
+                    className={`f-combo-opt ${isSel ? 'selected' : ''}`}
+                    data-g2="9"
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                  >
+                    <span>{opt.label}</span>
+                    {isSel && <IconCheck size={13} />}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}

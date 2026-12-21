@@ -217,59 +217,6 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
     [payload, currentEx, releaseCamera]
   );
 
-  // Advance to next exercise or finish
-  const advanceExercise = useCallback(
-    (completedNaturally = true) => {
-      if (!currentEx) return;
-      completedExNamesRef.current.push(currentEx.name);
-      if (exIndex + 1 >= exercises.length) {
-        releaseCamera();
-        audioCoach.playCompleteChord(!mutedRef.current, settings.soundProfile);
-        audioCoach.speak('本次运动全部完成，干得漂亮', !mutedRef.current && settings.voiceEnabled);
-        setPhase('done');
-        return;
-      }
-      if (canvasRef.current) {
-        const ctx = canvasRef.current.getContext('2d');
-        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
-      }
-      if (completedNaturally) {
-        audioCoach.playExerciseComplete(!mutedRef.current, settings.soundProfile);
-      } else {
-        audioCoach.playTransition(!mutedRef.current, settings.soundProfile);
-      }
-      const nextEx = exercises[exIndex + 1];
-      audioCoach.speak(`休息一下，下一个动作，${nextEx.name}`, !mutedRef.current && settings.voiceEnabled);
-      setRestLeft(settings.restBetweenSec);
-      setPhase('rest');
-    },
-    [currentEx, exIndex, exercises, releaseCamera, settings.restBetweenSec, settings.soundProfile, settings.voiceEnabled]
-  );
-
-  const beginSwitchStage = useCallback(() => {
-    if (!currentEx?.splitStages) return;
-    holdGraceRef.current = 0;
-    setSwitchingLeft(currentEx.splitStages.transitionSec);
-    setLiveHint(currentEx.splitStages.switchPrompt);
-    audioCoach.playTransition(!mutedRef.current, settings.soundProfile);
-    audioCoach.speak(currentEx.splitStages.switchVoice, !mutedRef.current && settings.voiceEnabled);
-    setPhase('switching');
-  }, [currentEx, settings.soundProfile, settings.voiceEnabled]);
-
-  const enterSecondStage = useCallback(() => {
-    if (!currentEx?.splitStages) return;
-    stageIdxRef.current = 2;
-    setStageIdx(2);
-    holdGraceRef.current = 0;
-    evaluatorRef.current?.reset();
-    handEvaluatorRef.current?.reset();
-    setPersonMissing(false);
-    setLiveHint(`开始${currentEx.splitStages.secondLabel}`);
-    setPhase('active');
-    void attachStreamToVideo();
-    audioCoach.playStartCue(!mutedRef.current, settings.soundProfile);
-  }, [currentEx, settings.soundProfile, attachStreamToVideo]);
-
   const startExerciseAt = useCallback(
     (idx: number) => {
       const targetEx = exercises[idx];
@@ -301,6 +248,63 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
     },
     [exercises, settings.strictness, settings.silentJumpMode, settings.voiceEnabled, settings.soundProfile, attachStreamToVideo]
   );
+
+  // Advance to next exercise or finish
+  const advanceExercise = useCallback(
+    (completedNaturally = true) => {
+      if (!currentEx) return;
+      completedExNamesRef.current.push(currentEx.name);
+      if (exIndex + 1 >= exercises.length) {
+        releaseCamera();
+        audioCoach.playCompleteChord(!mutedRef.current, settings.soundProfile);
+        audioCoach.speak('本次运动全部完成，干得漂亮', !mutedRef.current && settings.voiceEnabled);
+        setPhase('done');
+        return;
+      }
+      if (canvasRef.current) {
+        const ctx = canvasRef.current.getContext('2d');
+        ctx?.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      }
+      if (completedNaturally) {
+        audioCoach.playExerciseComplete(!mutedRef.current, settings.soundProfile);
+      } else {
+        audioCoach.playTransition(!mutedRef.current, settings.soundProfile);
+      }
+      if (settings.restBetweenSec <= 0) {
+        startExerciseAt(exIndex + 1);
+        return;
+      }
+      const nextEx = exercises[exIndex + 1];
+      audioCoach.speak(`休息一下，下一个动作，${nextEx.name}`, !mutedRef.current && settings.voiceEnabled);
+      setRestLeft(settings.restBetweenSec);
+      setPhase('rest');
+    },
+    [currentEx, exIndex, exercises, releaseCamera, settings.restBetweenSec, settings.soundProfile, settings.voiceEnabled, startExerciseAt]
+  );
+
+  const beginSwitchStage = useCallback(() => {
+    if (!currentEx?.splitStages) return;
+    holdGraceRef.current = 0;
+    setSwitchingLeft(currentEx.splitStages.transitionSec);
+    setLiveHint(currentEx.splitStages.switchPrompt);
+    audioCoach.playTransition(!mutedRef.current, settings.soundProfile);
+    audioCoach.speak(currentEx.splitStages.switchVoice, !mutedRef.current && settings.voiceEnabled);
+    setPhase('switching');
+  }, [currentEx, settings.soundProfile, settings.voiceEnabled]);
+
+  const enterSecondStage = useCallback(() => {
+    if (!currentEx?.splitStages) return;
+    stageIdxRef.current = 2;
+    setStageIdx(2);
+    holdGraceRef.current = 0;
+    evaluatorRef.current?.reset();
+    handEvaluatorRef.current?.reset();
+    setPersonMissing(false);
+    setLiveHint(`开始${currentEx.splitStages.secondLabel}`);
+    setPhase('active');
+    void attachStreamToVideo();
+    audioCoach.playStartCue(!mutedRef.current, settings.soundProfile);
+  }, [currentEx, settings.soundProfile, attachStreamToVideo]);
 
   // Ensure live MediaStream remains attached and playing across every phase/exercise transition
   useEffect(() => {
@@ -922,7 +926,11 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
             <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>
               {currentEx.splitStages.switchPrompt}
             </div>
-            <div style={{ fontSize: 34, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--accent)', marginBottom: 12 }}>
+            <div
+              key={switchingLeft}
+              className="countdown-pop"
+              style={{ fontSize: 34, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: 'var(--accent)', marginBottom: 12 }}
+            >
               {switchingLeft}s
             </div>
             <button
@@ -964,6 +972,8 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
       {!isResting && phase === 'countdown' && (
         <div className="hud-center-stage">
           <div
+            key={countdownNum}
+            className="countdown-pop"
             style={{
               fontSize: 76,
               fontWeight: 700,

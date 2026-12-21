@@ -50,23 +50,51 @@ export class BreakScheduler {
     this.macroRemainingSec = settings.macroInterval * 60;
     this.startupDelayRemainingSec = settings.startupDelayMin * 60;
     this.lastDateKey = formatDateKey(now);
-    this.phase = this.startupDelayRemainingSec > 0 ? 'startup-delay' : 'active';
+    this.phase =
+      !settings.microEnabled && !settings.macroEnabled
+        ? 'all-disabled'
+        : this.startupDelayRemainingSec > 0
+          ? 'startup-delay'
+          : 'active';
   }
 
   public updateSettings(next: SettingsConfig): void {
     const prev = this.settings;
     this.settings = next;
-    if (prev.microInterval !== next.microInterval) {
+    if (!next.microEnabled && this.pendingTier === 'micro') {
+      this.pendingTier = null;
+      this.postMeetingBufferSec = 0;
+      this.lastDndNotifiedReason = 'none';
+    }
+    if (!next.macroEnabled && this.pendingTier === 'macro') {
+      this.pendingTier = null;
+      this.postMeetingBufferSec = 0;
+      this.lastDndNotifiedReason = 'none';
+    }
+    if (!prev.microEnabled && next.microEnabled) {
+      this.microRemainingSec = next.microInterval * 60;
+    } else if (prev.microInterval !== next.microInterval) {
       this.microRemainingSec = Math.min(this.microRemainingSec, next.microInterval * 60);
       if (this.microRemainingSec <= 0) this.microRemainingSec = next.microInterval * 60;
     }
-    if (prev.macroInterval !== next.macroInterval) {
+    if (!prev.macroEnabled && next.macroEnabled) {
+      this.macroRemainingSec = next.macroInterval * 60;
+    } else if (prev.macroInterval !== next.macroInterval) {
       this.macroRemainingSec = Math.min(this.macroRemainingSec, next.macroInterval * 60);
       if (this.macroRemainingSec <= 0) this.macroRemainingSec = next.macroInterval * 60;
     }
     if (prev.startupDelayMin !== next.startupDelayMin && this.phase === 'startup-delay') {
       this.startupDelayRemainingSec = Math.min(this.startupDelayRemainingSec, next.startupDelayMin * 60);
       if (this.startupDelayRemainingSec <= 0) this.phase = 'active';
+    }
+    if (!this.inSession) {
+      if (!next.microEnabled && !next.macroEnabled) {
+        this.pendingTier = null;
+        this.postMeetingBufferSec = 0;
+        this.phase = 'all-disabled';
+      } else if (this.phase === 'all-disabled') {
+        this.phase = this.startupDelayRemainingSec > 0 ? 'startup-delay' : 'active';
+      }
     }
     this.emitSnapshot();
   }
@@ -91,7 +119,7 @@ export class BreakScheduler {
       this.lastDndNotifiedReason = 'none';
       this.phase = 'in-session';
     } else {
-      this.phase = 'active';
+      this.phase = !this.settings.microEnabled && !this.settings.macroEnabled ? 'all-disabled' : 'active';
     }
     this.emitSnapshot();
   }
@@ -110,7 +138,7 @@ export class BreakScheduler {
     } else {
       this.microRemainingSec = this.settings.microInterval * 60;
     }
-    this.phase = 'active';
+    this.phase = !this.settings.microEnabled && !this.settings.macroEnabled ? 'all-disabled' : 'active';
     this.emitSnapshot();
   }
 
@@ -123,14 +151,14 @@ export class BreakScheduler {
     const sec = mins * 60;
     if (tier === 'macro') {
       this.macroRemainingSec = sec;
-      // Avoid a micro break firing before the snoozed macro break
-      if (this.microRemainingSec < sec) {
+      // Avoid a micro break firing before the snoozed macro break when micro is enabled
+      if (this.settings.microEnabled && this.microRemainingSec < sec) {
         this.microRemainingSec = sec + this.settings.microInterval * 60;
       }
     } else {
       this.microRemainingSec = sec;
     }
-    this.phase = 'active';
+    this.phase = !this.settings.microEnabled && !this.settings.macroEnabled ? 'all-disabled' : 'active';
     this.emitSnapshot();
   }
 
@@ -144,7 +172,7 @@ export class BreakScheduler {
     } else {
       this.microRemainingSec = this.settings.microInterval * 60;
     }
-    this.phase = 'active';
+    this.phase = !this.settings.microEnabled && !this.settings.macroEnabled ? 'all-disabled' : 'active';
     this.emitSnapshot();
   }
 
@@ -170,6 +198,8 @@ export class BreakScheduler {
   public getSnapshot(): SchedulerSnapshot {
     return {
       phase: this.phase,
+      microEnabled: this.settings.microEnabled,
+      macroEnabled: this.settings.macroEnabled,
       microRemainingSec: Math.max(0, Math.ceil(this.microRemainingSec)),
       macroRemainingSec: Math.max(0, Math.ceil(this.macroRemainingSec)),
       startupDelayRemainingSec: Math.max(0, Math.ceil(this.startupDelayRemainingSec)),
@@ -220,6 +250,14 @@ export class BreakScheduler {
 
     if (this.inSession) {
       this.phase = 'in-session';
+      this.emitSnapshot();
+      return;
+    }
+
+    if (!this.settings.microEnabled && !this.settings.macroEnabled) {
+      this.phase = 'all-disabled';
+      this.pendingTier = null;
+      this.postMeetingBufferSec = 0;
       this.emitSnapshot();
       return;
     }
@@ -309,18 +347,24 @@ export class BreakScheduler {
       return;
     }
 
-    // Normal countdown advancement
+    // Normal countdown advancement (independently respects microEnabled / macroEnabled)
     this.phase = 'active';
-    this.microRemainingSec = Math.max(0, this.microRemainingSec - dt);
-    this.macroRemainingSec = Math.max(0, this.macroRemainingSec - dt);
+    if (this.settings.microEnabled) {
+      this.microRemainingSec = Math.max(0, this.microRemainingSec - dt);
+    }
+    if (this.settings.macroEnabled) {
+      this.macroRemainingSec = Math.max(0, this.macroRemainingSec - dt);
+    }
 
-    // Dual-tier conflict rule: macro takes priority if macro hits 0 (or within 60s when micro hits 0)
+    // Dual-tier conflict rule: macro takes priority if both enabled and coincide within 60s
     let dueTier: ExerciseTier | null = null;
-    if (this.macroRemainingSec <= 0) {
+    if (this.settings.macroEnabled && this.macroRemainingSec <= 0) {
       dueTier = 'macro';
-      this.microRemainingSec = this.settings.microInterval * 60;
-    } else if (this.microRemainingSec <= 0) {
-      if (this.macroRemainingSec <= 60) {
+      if (this.settings.microEnabled) {
+        this.microRemainingSec = this.settings.microInterval * 60;
+      }
+    } else if (this.settings.microEnabled && this.microRemainingSec <= 0) {
+      if (this.settings.macroEnabled && this.macroRemainingSec <= 60) {
         dueTier = 'macro';
         this.macroRemainingSec = 0;
         this.microRemainingSec = this.settings.microInterval * 60;

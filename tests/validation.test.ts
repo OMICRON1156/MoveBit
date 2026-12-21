@@ -1,0 +1,140 @@
+import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS, sanitizeSettings } from '../electron/sharedTypes';
+import { resolveExercises } from '../src/data/exerciseCatalog';
+import {
+  makeLibraryDraft,
+  makeRhythmDraft,
+  makeScheduleDraft,
+  parseIntField,
+  parseTimeField,
+  validateLibraryDraft,
+  validateRhythmDraft,
+  validateScheduleDraft
+} from '../src/views/settings/SettingsControls';
+
+describe('Settings Numeric (0-200) & Time Window Validation', () => {
+  it('enforces integer bounds up to 200 and rejects blanks or out-of-range values', () => {
+    expect(parseIntField('0', 0, 200, '启动延迟')).toEqual({ ok: true, value: 0 });
+    expect(parseIntField('200', 0, 200, '启动延迟')).toEqual({ ok: true, value: 200 });
+    expect(parseIntField('201', 0, 200, '启动延迟').ok).toBe(false);
+    expect(parseIntField('0', 1, 200, '轻放松间隔').ok).toBe(false);
+    expect(parseIntField('', 0, 200, '启动延迟').ok).toBe(false);
+  });
+
+  it('normalizes valid 24h HH:mm times and rejects invalid hours, minutes, or formats', () => {
+    expect(parseTimeField('8:30', '开始监控时间')).toEqual({ ok: true, value: '08:30', minutes: 510 });
+    expect(parseTimeField('12：05', '午休开始时间')).toEqual({ ok: true, value: '12:05', minutes: 725 });
+    expect(parseTimeField('24:00', '结束监控时间').ok).toBe(false);
+    expect(parseTimeField('12:60', '午休结束时间').ok).toBe(false);
+    expect(parseTimeField('08:5', '开始监控时间').ok).toBe(false);
+    expect(parseTimeField('', '开始监控时间').ok).toBe(false);
+  });
+
+  it('validates rhythm drafts within 0-200 and skips disabled tier fields cleanly', () => {
+    const base = makeRhythmDraft(DEFAULT_SETTINGS);
+    const overMax = validateRhythmDraft({ ...base, macroInterval: '240', restBetweenSec: '0' }, DEFAULT_SETTINGS);
+    expect(overMax.ok).toBe(false);
+    if (!overMax.ok) {
+      expect(overMax.errors.macroInterval).toContain('200');
+      expect(overMax.errors.restBetweenSec).toBeUndefined();
+    }
+
+    // Disabling macro bypasses macroInterval/macroDuration and cross-interval check
+    const microOnly = validateRhythmDraft(
+      { ...base, microEnabled: true, microInterval: '90', macroEnabled: false, macroInterval: '0', macroDuration: '999' },
+      DEFAULT_SETTINGS
+    );
+    expect(microOnly.ok).toBe(true);
+    if (microOnly.ok) {
+      expect(microOnly.patch.microEnabled).toBe(true);
+      expect(microOnly.patch.macroEnabled).toBe(false);
+      expect(microOnly.patch.microInterval).toBe(90);
+    }
+
+    // Allowing 0 for restBetweenSec and nudgeAfterSnoozes
+    const zeroAllowed = validateRhythmDraft(
+      { ...base, restBetweenSec: '0', nudgeAfterSnoozes: '0', dailyGoalMin: '200' },
+      DEFAULT_SETTINGS
+    );
+    expect(zeroAllowed.ok).toBe(true);
+  });
+
+  it('validates monitor window and requires lunch DND to fall strictly inside monitor hours', () => {
+    const base = makeScheduleDraft(DEFAULT_SETTINGS);
+
+    // End before start -> rejected
+    const inverted = validateScheduleDraft({ ...base, startMonitorTime: '18:00', endMonitorTime: '09:00' }, DEFAULT_SETTINGS);
+    expect(inverted.ok).toBe(false);
+    if (!inverted.ok) expect(inverted.errors.endMonitorTime).toBeTruthy();
+
+    // Lunch outside monitor window -> rejected
+    const badLunch = validateScheduleDraft(
+      { ...base, startMonitorTime: '09:00', endMonitorTime: '18:00', lunchDndEnabled: true, lunchStart: '08:30', lunchEnd: '19:00' },
+      DEFAULT_SETTINGS
+    );
+    expect(badLunch.ok).toBe(false);
+    if (!badLunch.ok) {
+      expect(badLunch.errors.lunchStart).toBeTruthy();
+      expect(badLunch.errors.lunchEnd).toBeTruthy();
+    }
+
+    // Valid normalized window + 0 startup delay & 0 post-meeting buffer
+    const valid = validateScheduleDraft(
+      {
+        ...base,
+        startMonitorTime: '9:00',
+        endMonitorTime: '18:30',
+        lunchStart: '12:00',
+        lunchEnd: '13:30',
+        startupDelayMin: '0',
+        postMeetingBufferMin: '0',
+        idleResetMin: '200'
+      },
+      DEFAULT_SETTINGS
+    );
+    expect(valid.ok).toBe(true);
+    if (valid.ok) {
+      expect(valid.patch.startMonitorTime).toBe('09:00');
+      expect(valid.patch.postMeetingBufferMin).toBe(0);
+      expect(valid.patch.idleResetMin).toBe(200);
+    }
+  });
+
+  it('caps library exercise targets to 1-200 and clamps persisted settings in sanitizeSettings', () => {
+    const resolved = resolveExercises(DEFAULT_SETTINGS);
+    const draft = makeLibraryDraft(DEFAULT_SETTINGS);
+    const firstId = resolved[0].id;
+    draft.items[firstId] = { enabled: true, target: '250' };
+
+    const invalidLib = validateLibraryDraft(draft, resolved);
+    expect(invalidLib.ok).toBe(false);
+    if (!invalidLib.ok) expect(invalidLib.errors[firstId]).toContain('200');
+
+    const sanitized = sanitizeSettings({
+      microEnabled: false,
+      macroEnabled: true,
+      microInterval: 999,
+      restBetweenSec: 0,
+      postMeetingBufferMin: 0,
+      exerciseOverrides: { [firstId]: { enabled: true, target: 350 } }
+    });
+    expect(sanitized.microEnabled).toBe(false);
+    expect(sanitized.macroEnabled).toBe(true);
+    expect(sanitized.microInterval).toBe(200);
+    expect(sanitized.restBetweenSec).toBe(0);
+    expect(sanitized.postMeetingBufferMin).toBe(0);
+    expect(sanitized.exerciseOverrides[firstId]?.target).toBe(200);
+
+    // Null, blank string, or NaN persisted fields must safely fall back to defaults rather than coercing to 0
+    const corrupted = sanitizeSettings({
+      microInterval: null as unknown as number,
+      dailyGoalMin: '' as unknown as number,
+      restBetweenSec: Number.NaN,
+      startupDelayMin: undefined
+    });
+    expect(corrupted.microInterval).toBe(DEFAULT_SETTINGS.microInterval);
+    expect(corrupted.dailyGoalMin).toBe(DEFAULT_SETTINGS.dailyGoalMin);
+    expect(corrupted.restBetweenSec).toBe(DEFAULT_SETTINGS.restBetweenSec);
+    expect(corrupted.startupDelayMin).toBe(DEFAULT_SETTINGS.startupDelayMin);
+  });
+});

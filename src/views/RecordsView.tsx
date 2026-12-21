@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { SlidingSegment } from '../components/SlidingSegment';
-import { computePeriodAnalytics, type PeriodSeriesPoint } from '../engine/analytics';
+import { computePeriodAnalytics, type HeatmapCell, type PeriodSeriesPoint } from '../engine/analytics';
 import type { HistoryRecord, SettingsConfig } from '../types/models';
 
 interface RecordsViewProps {
@@ -15,9 +15,43 @@ const RANGE_OPTIONS: Array<{ value: 'week' | 'month'; label: string }> = [
 
 export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) => {
   const [range, setRange] = useState<'week' | 'month'>('week');
-  const [hoverPoint, setHoverPoint] = useState<PeriodSeriesPoint | null>(null);
+  const [barTip, setBarTip] = useState<{ visible: boolean; point: PeriodSeriesPoint | null; leftPx: number }>({
+    visible: false,
+    point: null,
+    leftPx: 140
+  });
+  const [heatTip, setHeatTip] = useState<{ visible: boolean; cell: HeatmapCell | null; leftPx: number; topPx: number }>({
+    visible: false,
+    cell: null,
+    leftPx: 80,
+    topPx: 24
+  });
   const stageRef = useRef<HTMLDivElement>(null);
+  const heatWrapRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState<number>(364);
+
+  const handleBarEnter = (point: PeriodSeriesPoint, e: React.MouseEvent<HTMLDivElement>) => {
+    const stageEl = stageRef.current;
+    if (!stageEl) return;
+    const sr = stageEl.getBoundingClientRect();
+    const br = e.currentTarget.getBoundingClientRect();
+    const clamped = Math.max(96, Math.min(sr.width - 96, br.left - sr.left + br.width / 2));
+    setBarTip({ visible: true, point, leftPx: clamped });
+  };
+
+  const handleHeatEnter = (cell: HeatmapCell, e: React.MouseEvent<HTMLDivElement>) => {
+    if (!cell.inMonth) {
+      setHeatTip((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const wrapEl = heatWrapRef.current;
+    if (!wrapEl) return;
+    const wr = wrapEl.getBoundingClientRect();
+    const cr = e.currentTarget.getBoundingClientRect();
+    const leftPx = Math.max(66, Math.min(wr.width - 66, cr.left - wr.left + cr.width / 2));
+    const topPx = cr.top - wr.top;
+    setHeatTip({ visible: true, cell, leftPx, topPx });
+  };
 
   useEffect(() => {
     const el = stageRef.current;
@@ -76,7 +110,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
             pillG2="10"
             ariaLabel="统计时间范围"
             onChange={(next) => {
-              setHoverPoint(null);
+              setBarTip((prev) => ({ ...prev, visible: false }));
               setRange(next);
             }}
           />
@@ -116,13 +150,17 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
             </div>
 
             <div className="rec-chart-stage" ref={stageRef}>
-              <div className={`rec-chart-tip ${hoverPoint ? 'show' : ''}`} data-g2="12">
-                {hoverPoint
-                  ? `${hoverPoint.fullLabel} ${hoverPoint.minutes} 分钟（完成 ${hoverPoint.reps} 次动作）`
+              <div
+                className={`rec-chart-tip ${barTip.visible ? 'show' : ''}`}
+                data-g2="12"
+                style={{ left: `${barTip.leftPx}px` }}
+              >
+                {barTip.point
+                  ? `${barTip.point.fullLabel} ${barTip.point.minutes} 分钟（完成 ${barTip.point.reps} 次动作）`
                   : ''}
               </div>
 
-              <div className={`rec-chart-area ${range === 'month' ? 'month-mode' : ''}`}>
+              <div className={`rec-chart-area ${range === 'month' ? 'month-mode' : ''} ${barTip.visible ? 'has-hover' : ''}`}>
                 {/* Goal Dashed Line + Left G2 Rounded-Rectangle Badge */}
                 <div className="rec-ref-line goal" style={{ bottom: `${goalBottomPx}px` }} />
                 <span
@@ -148,18 +186,18 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
                 {data.series.map((b, idx) => {
                   const h = b.minutes > 0 ? Math.max(8, Math.round((b.minutes / maxDataVal) * maxBarH)) : 6;
                   const delayMs = range === 'month' ? Math.min(idx * 8, 220) : idx * 28;
+                  const isHovered = barTip.visible && barTip.point?.dateKey === b.dateKey;
                   return (
                     <div
                       key={`${range}-${b.dateKey}`}
-                      className="rec-bar-col"
-                      onMouseEnter={() => setHoverPoint(b)}
-                      onMouseLeave={() => setHoverPoint(null)}
+                      className={`rec-bar-col ${isHovered ? 'hovered' : ''}`}
+                      onMouseEnter={(e) => handleBarEnter(b, e)}
+                      onMouseLeave={() => setBarTip((prev) => ({ ...prev, visible: false }))}
                     >
                       <div
-                        className={`rec-bar ${b.metGoal ? 'met' : ''}`}
+                        className={`rec-bar ${b.metGoal ? 'met' : ''} ${b.minutes <= 0 ? 'empty' : ''}`}
                         style={{
                           height: `${h}px`,
-                          opacity: b.minutes > 0 ? 1 : 0.35,
                           animationDelay: `${delayMs}ms`
                         }}
                         data-g2={barG2}
@@ -175,7 +213,16 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
           {/* RIGHT: FIXED 5x7 MONDAY-FIRST HEATMAP + 5-PART RELATIVE BALANCE */}
           <div className="rec-col">
             <div className="rec-right-stack">
-              <div className="rec-heat-wrap">
+              <div className="rec-heat-wrap" ref={heatWrapRef}>
+                <div
+                  className={`rec-heat-tip num-tab ${heatTip.visible ? 'show' : ''}`}
+                  data-g2="10"
+                  style={{ left: `${heatTip.leftPx}px`, top: `${heatTip.topPx}px` }}
+                >
+                  {heatTip.cell
+                    ? `${heatTip.cell.dateKey.slice(5)} ${heatTip.cell.minutes > 0 ? `${heatTip.cell.minutes} 分钟` : '无记录'}`
+                    : ''}
+                </div>
                 <div className="sec-head" style={{ marginBottom: 2 }}>
                   <h3>打卡热力</h3>
                 </div>
@@ -188,15 +235,21 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
                   <span>六</span>
                   <span>日</span>
                 </div>
-                <div className="rec-heat-grid">
-                  {data.heatmapCells.map((cell) => (
-                    <div
-                      key={cell.dateKey}
-                      className={!cell.inMonth ? 'rec-hcell out' : `rec-hcell ${cell.level > 0 ? `l${cell.level}` : ''}`}
-                      data-g2="6"
-                      title={cell.inMonth ? `${cell.dateKey} ${cell.minutes} 分钟` : undefined}
-                    />
-                  ))}
+                <div className="rec-heat-grid" onMouseLeave={() => setHeatTip((prev) => ({ ...prev, visible: false }))}>
+                  {data.heatmapCells.map((cell, idx) => {
+                    const row = Math.floor(idx / 7);
+                    const col = idx % 7;
+                    const waveDelay = Math.min(200, (row + col) * 20);
+                    return (
+                      <div
+                        key={cell.dateKey}
+                        className={!cell.inMonth ? 'rec-hcell out' : `rec-hcell ${cell.level > 0 ? `l${cell.level}` : ''}`}
+                        style={{ animationDelay: `${waveDelay}ms` }}
+                        data-g2="6"
+                        onMouseEnter={(e) => handleHeatEnter(cell, e)}
+                      />
+                    );
+                  })}
                 </div>
                 <div className="rec-heat-legend">
                   <span className="num-tab">连续打卡 {data.streakDays} 天</span>
@@ -219,7 +272,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
                   </span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                  {data.partBreakdown.map((p) => {
+                  {data.partBreakdown.map((p, idx) => {
                     const relWidth = maxPartPct > 0 && p.pct > 0 ? (p.pct / maxPartPct) * 100 : 0;
                     const isMax = maxPartPct > 0 && relWidth >= 99.9;
                     return (
@@ -236,8 +289,13 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
                         <div className="rec-part-bar">
                           {relWidth > 0 && (
                             <div
+                              key={`${range}-${p.part}`}
                               className="rec-part-fill"
-                              style={{ width: `${relWidth.toFixed(1)}%`, background: p.tone }}
+                              style={{
+                                width: `${relWidth.toFixed(1)}%`,
+                                background: p.tone,
+                                animationDelay: `${idx * 35}ms`
+                              }}
                             />
                           )}
                           {!isMax && <div className="rec-part-rem" />}

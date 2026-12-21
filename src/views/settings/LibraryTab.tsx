@@ -4,7 +4,7 @@ import { ExerciseFigureSvg } from '../../components/ExerciseFigureSvg';
 import { SlidingSegment, type SegmentOption } from '../../components/SlidingSegment';
 import { EXERCISE_CATALOG, resolveExercises, type ResolvedExercise } from '../../data/exerciseCatalog';
 import type { SettingsConfig } from '../../types/models';
-import { G2NumberBox, type LibraryDraft } from './SettingsControls';
+import { G2NumberBox, type FieldErrorMap, type LibraryDraft } from './SettingsControls';
 
 const MICRO_COUNT = EXERCISE_CATALOG.filter((e) => e.tier === 'micro').length;
 const HAND_COUNT = EXERCISE_CATALOG.filter((e) => e.part === '手部').length;
@@ -22,6 +22,9 @@ interface LibraryTabProps {
   draft: LibraryDraft;
   editing: boolean;
   error: string | null;
+  fieldErrors: FieldErrorMap;
+  shaking: boolean;
+  revealFilterAllSeq: number;
   animClass: string;
   onDraftChange: React.Dispatch<React.SetStateAction<LibraryDraft>>;
 }
@@ -31,11 +34,18 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
   draft,
   editing,
   error,
+  fieldErrors,
+  shaking,
+  revealFilterAllSeq,
   animClass,
   onDraftChange
 }) => {
   const [libFilter, setLibFilter] = useState<'all' | 'micro' | 'hand' | 'macro'>('all');
   const [previewEx, setPreviewEx] = useState<ResolvedExercise | null>(null);
+
+  React.useEffect(() => {
+    if (revealFilterAllSeq > 0) setLibFilter('all');
+  }, [revealFilterAllSeq]);
 
   const filteredExercises = useMemo(() => {
     const resolved = resolveExercises(settings);
@@ -81,87 +91,99 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
       </div>
 
       {error && (
-        <div className="form-error-banner" data-g2="11">
+        <div className="form-error-banner" data-g2="11" role="alert">
           {error}
         </div>
       )}
 
       <div className="lib-grid">
-        {filteredExercises.map((ex) => {
+        {filteredExercises.map((ex, idx) => {
           const draftItem = draft.items[ex.id] || { enabled: ex.enabled, target: String(ex.target) };
+          const itemErr = fieldErrors[ex.id];
           return (
             <div
-              key={ex.id}
-              className="lib-item"
+              key={`${libFilter}-${ex.id}`}
+              className={`lib-item ${itemErr ? 'has-error' : ''}`}
               data-g2="16"
-              style={{ opacity: draftItem.enabled ? 1 : 0.48 }}
+              style={{ animationDelay: `${Math.min(idx, 8) * 24}ms` }}
             >
-              <div className="lib-left">
-                <button
-                  type="button"
-                  className="lib-fig-mist"
-                  data-g2="14"
-                  title="点击放大旋转查看 3D 动作"
-                  onClick={() => setPreviewEx(ex)}
-                >
-                  <ExerciseFigureSvg exerciseId={ex.id} height={58} frameless />
-                </button>
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
-                    <strong style={{ fontSize: 13.5, fontWeight: 700 }}>{ex.name}</strong>
-                    <span
+              <div className="lib-item-main" style={{ opacity: draftItem.enabled ? 1 : 0.48 }}>
+                <div className="lib-left">
+                  <button
+                    type="button"
+                    className="lib-fig-mist"
+                    data-g2="14"
+                    title="点击放大旋转查看 3D 动作"
+                    onClick={() => setPreviewEx(ex)}
+                  >
+                    <ExerciseFigureSvg exerciseId={ex.id} height={58} frameless />
+                  </button>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'baseline', gap: 7 }}>
+                      <strong style={{ fontSize: 13.5, fontWeight: 700 }}>{ex.name}</strong>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          color: ex.tier === 'micro' ? 'var(--accent)' : 'var(--accent-2)',
+                          fontWeight: 700
+                        }}
+                      >
+                        {ex.part}
+                      </span>
+                    </div>
+                    <div
                       style={{
-                        fontSize: 11,
-                        color: ex.tier === 'micro' ? 'var(--accent)' : 'var(--accent-2)',
-                        fontWeight: 700
+                        fontSize: 11.5,
+                        color: 'var(--text-tertiary)',
+                        marginTop: 2,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis'
                       }}
                     >
-                      {ex.part}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      fontSize: 11.5,
-                      color: 'var(--text-tertiary)',
-                      marginTop: 2,
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis'
-                    }}
-                  >
-                    {ex.cue}
+                      {ex.cue}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="set-row-ctrl" style={{ flexWrap: 'nowrap' }}>
-                <G2NumberBox
-                  suffix={ex.unit}
-                  ariaLabel={`${ex.name}单组数量`}
-                  value={draftItem.target}
-                  frozen={!editing}
-                  disabled={!draftItem.enabled}
-                  width={34}
-                  onChange={(v) =>
-                    onDraftChange((d) => ({
-                      ...d,
-                      items: { ...d.items, [ex.id]: { ...draftItem, target: v } }
-                    }))
-                  }
-                />
-                <button
-                  type="button"
-                  disabled={!editing}
-                  className={`f-toggle ${draftItem.enabled ? 'on' : ''}`}
-                  aria-label={`${ex.name}开关`}
-                  onClick={() =>
-                    onDraftChange((d) => ({
-                      ...d,
-                      items: { ...d.items, [ex.id]: { ...draftItem, enabled: !draftItem.enabled } }
-                    }))
-                  }
-                />
+                <div className="set-row-ctrl" style={{ flexWrap: 'nowrap' }}>
+                  <G2NumberBox
+                    suffix={ex.unit}
+                    ariaLabel={`${ex.name}单组数量`}
+                    fieldKey={ex.id}
+                    value={draftItem.target}
+                    frozen={!editing}
+                    disabled={!draftItem.enabled}
+                    invalid={Boolean(itemErr)}
+                    shaking={shaking}
+                    width={36}
+                    onChange={(v) =>
+                      onDraftChange((d) => ({
+                        ...d,
+                        items: { ...d.items, [ex.id]: { ...draftItem, target: v } }
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    disabled={!editing}
+                    className={`f-toggle ${draftItem.enabled ? 'on' : ''}`}
+                    aria-label={`${ex.name}开关`}
+                    onClick={() =>
+                      onDraftChange((d) => ({
+                        ...d,
+                        items: { ...d.items, [ex.id]: { ...draftItem, enabled: !draftItem.enabled } }
+                      }))
+                    }
+                  />
+                </div>
               </div>
+              {itemErr && (
+                <div className="field-inline-hint" role="alert">
+                  <span className="field-inline-dot" aria-hidden="true" />
+                  <span>{itemErr}</span>
+                </div>
+              )}
             </div>
           );
         })}

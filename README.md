@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/OMICRON1156/MoveBit/releases">
-    <img src="https://img.shields.io/badge/版本-v0.2.0-F26D7D?style=flat-square" alt="版本 v0.2.0" />
+    <img src="https://img.shields.io/badge/版本-v0.3.0-F26D7D?style=flat-square" alt="版本 v0.3.0" />
   </a>
   <img src="https://img.shields.io/badge/平台-Windows%2010%2F11%20%7C%20macOS-1B6FE0?style=flat-square" alt="支持 Windows 与 macOS" />
   <img src="https://img.shields.io/badge/识别方式-100%25%20本地离线%20AI-2A9D8F?style=flat-square" alt="100% 本地离线 AI" />
@@ -89,7 +89,7 @@
 - **开会绝不突然弹窗打扰**：自动感知摄像头占用与全屏播放/演示状态，正在视频会议或看全屏内容时自动静默顺延，等会议结束缓冲几分钟后再提醒你。
 - **超轻后台常驻，几乎感觉不到它在运行**：关闭主窗口后自动缩入系统托盘（macOS 顶部菜单栏）并释放界面内存，后台常驻内存占用可压低至约 **12 MB**。
 - **耐看的原生磨砂质感与 3D 示范**：在 Windows 11 上采用系统原生亚克力材质与 Fluent UI 2 设计语言，在 macOS 上自适应系统原生毛玻璃与标题栏布局；每个动作都配有可旋转预览的极简磨砂亚克力 3D 示范模型，手部操与踮脚动作会自动切换至锻炼部位特写。
-- **热量换算成小零食，更有成就感**：每天的活动总览和历史复盘把枯燥的卡路里换算成可乐、饼干、苹果等日常食物，坚持起来更有动力。
+- **热量换算成小零食，更有成就感**：每天的活动总览把枯燥的卡路里换算成奥利奥、蛋黄派、可乐、薯片、蛋挞、珍珠奶茶等日常小零食，坚持起来更有动力。
 
 ---
 
@@ -99,10 +99,10 @@
 
 | 你的电脑 | 下载哪个 | 说明 |
 | :--- | :--- | :--- |
-| **Windows（Intel / AMD 64 位）** | [MoveBit-0.2.0-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
-| **Windows（ARM64）** | [MoveBit-0.2.0-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
-| **macOS（M 系列芯片）** | [MoveBit-0.2.0-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
-| **macOS（英特尔芯片）** | [MoveBit-0.2.0-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.2.0/MoveBit-0.2.0-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
+| **Windows（Intel / AMD 64 位）** | [MoveBit-0.3.0-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.0/MoveBit-0.3.0-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
+| **Windows（ARM64）** | [MoveBit-0.3.0-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.0/MoveBit-0.3.0-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
+| **macOS（M 系列芯片）** | [MoveBit-0.3.0-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.0/MoveBit-0.3.0-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
+| **macOS（英特尔芯片）** | [MoveBit-0.3.0-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.0/MoveBit-0.3.0-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
 
 > [!TIP]
 > **首次打开被系统拦截了？别慌，正常现象！**

@@ -49,8 +49,10 @@ export interface ExerciseOverride {
 
 export interface SettingsConfig {
   onboardingDone: boolean;
+  microEnabled: boolean;
   microInterval: number;
   microDuration: number;
+  macroEnabled: boolean;
   macroInterval: number;
   macroDuration: number;
   defaultSnooze: number;
@@ -116,10 +118,13 @@ export type SchedulerPhase =
   | 'paused-manual'
   | 'dnd-manual'
   | 'meeting-defer'
-  | 'in-session';
+  | 'in-session'
+  | 'all-disabled';
 
 export interface SchedulerSnapshot {
   phase: SchedulerPhase;
+  microEnabled: boolean;
+  macroEnabled: boolean;
   microRemainingSec: number;
   macroRemainingSec: number;
   startupDelayRemainingSec: number;
@@ -190,8 +195,10 @@ export const DEFAULT_APPEARANCE: AppearanceConfig = {
 
 export const DEFAULT_SETTINGS: SettingsConfig = {
   onboardingDone: false,
+  microEnabled: true,
   microInterval: 20,
   microDuration: 3,
+  macroEnabled: true,
   macroInterval: 60,
   macroDuration: 10,
   defaultSnooze: 10,
@@ -232,6 +239,11 @@ export const DEFAULT_SETTINGS: SettingsConfig = {
 function clamp(val: unknown, min: number, max: number, fallback: number): number {
   const n = typeof val === 'number' && Number.isFinite(val) ? val : fallback;
   return Math.max(min, Math.min(max, n));
+}
+
+function clampInt(val: unknown, min: number, max: number, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(val)));
 }
 
 function validHex(val: unknown, fallback: string): string {
@@ -324,25 +336,60 @@ export function sanitizeSettings(raw: unknown): SettingsConfig {
   const validDelivery: ReminderDeliveryMode[] = ['native-then-overlay', 'native-only', 'card-then-overlay'];
   const validSound: SoundProfile[] = ['marimba', 'crystal', 'kalimba'];
   const validDisplay: WorkoutDisplayMode[] = ['fullscreen', 'windowed', 'hud-only'];
+
+  const startMonitorTime = validHHmm(obj.startMonitorTime, DEFAULT_SETTINGS.startMonitorTime);
+  const rawEndMonitorTime = validHHmm(obj.endMonitorTime, DEFAULT_SETTINGS.endMonitorTime);
+  const toMin = (hhmm: string) => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const endMonitorTime =
+    toMin(rawEndMonitorTime) > toMin(startMonitorTime)
+      ? rawEndMonitorTime
+      : toMin(DEFAULT_SETTINGS.endMonitorTime) > toMin(startMonitorTime)
+        ? DEFAULT_SETTINGS.endMonitorTime
+        : '23:59';
+
+  const rawLunchStart = validHHmm(obj.lunchStart, DEFAULT_SETTINGS.lunchStart);
+  const rawLunchEnd = validHHmm(obj.lunchEnd, DEFAULT_SETTINGS.lunchEnd);
+  const lunchValid = toMin(rawLunchEnd) > toMin(rawLunchStart);
+  const lunchStart = lunchValid ? rawLunchStart : DEFAULT_SETTINGS.lunchStart;
+  const lunchEnd = lunchValid ? rawLunchEnd : DEFAULT_SETTINGS.lunchEnd;
+
+  const cleanOverrides: Record<string, ExerciseOverride> = {};
+  if (obj.exerciseOverrides && typeof obj.exerciseOverrides === 'object') {
+    for (const [id, ov] of Object.entries(obj.exerciseOverrides)) {
+      if (!ov || typeof ov !== 'object') continue;
+      cleanOverrides[id] = {
+        ...(typeof ov.enabled === 'boolean' ? { enabled: ov.enabled } : {}),
+        ...(typeof ov.target === 'number' && Number.isFinite(ov.target)
+          ? { target: clamp(Math.round(ov.target), 1, 200, 10) }
+          : {})
+      };
+    }
+  }
+
   return {
     ...DEFAULT_SETTINGS,
     ...obj,
-    microInterval: clamp(obj.microInterval, 1, 180, DEFAULT_SETTINGS.microInterval),
-    microDuration: clamp(obj.microDuration, 1, 30, DEFAULT_SETTINGS.microDuration),
-    macroInterval: clamp(obj.macroInterval, 2, 240, DEFAULT_SETTINGS.macroInterval),
-    macroDuration: clamp(obj.macroDuration, 1, 45, DEFAULT_SETTINGS.macroDuration),
-    defaultSnooze: clamp(obj.defaultSnooze, 1, 60, DEFAULT_SETTINGS.defaultSnooze),
-    nudgeAfterSnoozes: clamp(obj.nudgeAfterSnoozes, 0, 10, DEFAULT_SETTINGS.nudgeAfterSnoozes),
-    restBetweenSec: clamp(obj.restBetweenSec, 3, 60, DEFAULT_SETTINGS.restBetweenSec),
-    dailyGoalMin: clamp(obj.dailyGoalMin, 5, 180, DEFAULT_SETTINGS.dailyGoalMin),
-    startupDelayMin: clamp(obj.startupDelayMin, 0, 120, DEFAULT_SETTINGS.startupDelayMin),
-    startMonitorTime: validHHmm(obj.startMonitorTime, DEFAULT_SETTINGS.startMonitorTime),
-    endMonitorTime: validHHmm(obj.endMonitorTime, DEFAULT_SETTINGS.endMonitorTime),
-    lunchStart: validHHmm(obj.lunchStart, DEFAULT_SETTINGS.lunchStart),
-    lunchEnd: validHHmm(obj.lunchEnd, DEFAULT_SETTINGS.lunchEnd),
-    idleResetMin: clamp(obj.idleResetMin, 1, 60, DEFAULT_SETTINGS.idleResetMin),
-    postMeetingBufferMin: clamp(obj.postMeetingBufferMin, 1, 30, DEFAULT_SETTINGS.postMeetingBufferMin),
-    weightKg: clamp(obj.weightKg, 30, 180, DEFAULT_SETTINGS.weightKg),
+    microEnabled: typeof obj.microEnabled === 'boolean' ? obj.microEnabled : DEFAULT_SETTINGS.microEnabled,
+    macroEnabled: typeof obj.macroEnabled === 'boolean' ? obj.macroEnabled : DEFAULT_SETTINGS.macroEnabled,
+    microInterval: clampInt(obj.microInterval, 1, 200, DEFAULT_SETTINGS.microInterval),
+    microDuration: clampInt(obj.microDuration, 1, 200, DEFAULT_SETTINGS.microDuration),
+    macroInterval: clampInt(obj.macroInterval, 1, 200, DEFAULT_SETTINGS.macroInterval),
+    macroDuration: clampInt(obj.macroDuration, 1, 200, DEFAULT_SETTINGS.macroDuration),
+    defaultSnooze: clampInt(obj.defaultSnooze, 1, 200, DEFAULT_SETTINGS.defaultSnooze),
+    nudgeAfterSnoozes: clampInt(obj.nudgeAfterSnoozes, 0, 200, DEFAULT_SETTINGS.nudgeAfterSnoozes),
+    restBetweenSec: clampInt(obj.restBetweenSec, 0, 200, DEFAULT_SETTINGS.restBetweenSec),
+    dailyGoalMin: clampInt(obj.dailyGoalMin, 1, 200, DEFAULT_SETTINGS.dailyGoalMin),
+    startupDelayMin: clampInt(obj.startupDelayMin, 0, 200, DEFAULT_SETTINGS.startupDelayMin),
+    startMonitorTime,
+    endMonitorTime,
+    lunchStart,
+    lunchEnd,
+    idleResetMin: clampInt(obj.idleResetMin, 1, 200, DEFAULT_SETTINGS.idleResetMin),
+    postMeetingBufferMin: clampInt(obj.postMeetingBufferMin, 0, 200, DEFAULT_SETTINGS.postMeetingBufferMin),
+    weightKg: clampInt(obj.weightKg, 30, 200, DEFAULT_SETTINGS.weightKg),
     nativeNotificationsEnabled:
       typeof obj.nativeNotificationsEnabled === 'boolean'
         ? obj.nativeNotificationsEnabled
@@ -356,6 +403,6 @@ export function sanitizeSettings(raw: unknown): SettingsConfig {
     workoutDisplayMode: validDisplay.includes(obj.workoutDisplayMode as WorkoutDisplayMode)
       ? (obj.workoutDisplayMode as WorkoutDisplayMode)
       : DEFAULT_SETTINGS.workoutDisplayMode,
-    exerciseOverrides: obj.exerciseOverrides && typeof obj.exerciseOverrides === 'object' ? obj.exerciseOverrides : {}
+    exerciseOverrides: cleanOverrides
   };
 }

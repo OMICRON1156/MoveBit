@@ -51,7 +51,13 @@ export const PreAlertView: React.FC<PreAlertViewProps> = ({ settings, history })
               {tier === 'macro' ? '站立锻炼提醒' : '轻放松提醒'}
             </span>
           </span>
-          <strong style={{ fontSize: 17, fontVariantNumeric: 'tabular-nums', color: 'var(--accent)' }}>{secLeft}s</strong>
+          <strong
+            key={secLeft}
+            className="countdown-pop"
+            style={{ fontSize: 17, fontVariantNumeric: 'tabular-nums', color: 'var(--accent)' }}
+          >
+            {secLeft}s
+          </strong>
         </div>
         <div style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>
           该起来{tier === 'macro' ? '站立锻炼' : '轻放松'} {mins} 分钟了

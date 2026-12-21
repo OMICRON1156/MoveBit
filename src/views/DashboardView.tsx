@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   IconBicepsFlexed,
   IconClock,
@@ -20,7 +20,8 @@ interface DashboardViewProps {
   onStartWorkout: (tier: ExerciseTier, customExerciseIds?: string[]) => void;
 }
 
-function fmtCountdown(sec: number, phase: SchedulerSnapshot['phase'], startupSec: number): string {
+function fmtCountdown(sec: number, phase: SchedulerSnapshot['phase'], startupSec: number, enabled: boolean): string {
+  if (!enabled || phase === 'all-disabled') return '已关闭';
   switch (phase) {
     case 'startup-delay':
       return `等待 ${Math.max(1, Math.ceil(startupSec / 60))} 分钟`;
@@ -111,6 +112,43 @@ const QUICK_PARTS: QuickPartConfig[] = [
   }
 ];
 
+function useCountUp(target: number, durationMs = 340): number {
+  const [val, setVal] = useState(0);
+  const fromRef = useRef(0);
+
+  useEffect(() => {
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced || target <= 0) {
+      fromRef.current = target;
+      setVal(target);
+      return;
+    }
+    const startVal = fromRef.current;
+    const startMs = performance.now();
+    let rafId = 0;
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startMs) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const cur = Math.round(startVal + (target - startVal) * eased);
+      setVal(cur);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      } else {
+        fromRef.current = target;
+      }
+    };
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [target, durationMs]);
+
+  return val;
+}
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   history,
   settings,
@@ -118,6 +156,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onStartWorkout
 }) => {
   const summary = computeTodaySummary(history, settings.dailyGoalMin);
+  const displayMinutes = useCountUp(summary.totalMinutes);
   const todayWorkouts = summary.todayRecords.filter(isValidWorkoutRecord);
   const activeParts = summary.bodyPartPercentages.filter((p) => p.pct > 0);
   const goalPct = summary.goalPercent;
@@ -125,8 +164,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const barRowRef = useRef<HTMLDivElement>(null);
   const [hoverTip, setHoverTip] = useState<{ part: BodyPartStat; leftPx: number } | null>(null);
 
-  const microText = fmtCountdown(scheduler.microRemainingSec, scheduler.phase, scheduler.startupDelayRemainingSec);
-  const macroText = fmtCountdown(scheduler.macroRemainingSec, scheduler.phase, scheduler.startupDelayRemainingSec);
+  const microText = fmtCountdown(
+    scheduler.microRemainingSec,
+    scheduler.phase,
+    scheduler.startupDelayRemainingSec,
+    settings.microEnabled
+  );
+  const macroText = fmtCountdown(
+    scheduler.macroRemainingSec,
+    scheduler.phase,
+    scheduler.startupDelayRemainingSec,
+    settings.macroEnabled
+  );
 
   const handleSegEnter = (part: BodyPartStat, e: React.MouseEvent<HTMLDivElement>) => {
     const rowEl = barRowRef.current;
@@ -144,7 +193,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         <div>
           <div className="dash-eyebrow">今日活动总览</div>
           <div className="dash-hero-num">
-            <strong className="num-tab">{summary.totalMinutes}</strong>
+            <strong className="num-tab">{displayMinutes}</strong>
             <span>分钟 / 每日目标 {settings.dailyGoalMin} 分钟</span>
           </div>
 
@@ -201,15 +250,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         {/* UPPER-RIGHT: 2-OVER-3 EQUAL-WIDTH METRICS */}
         <div className="dash-metrics">
           <div className="dash-m-top">
-            <div className="dash-cd" data-g2="18">
+            <div className="dash-cd" data-g2="18" style={settings.microEnabled ? undefined : { opacity: 0.62 }}>
               <span>下一次轻放松</span>
-              <strong className="num-tab" style={{ color: 'var(--accent)' }}>
+              <strong className="num-tab" style={{ color: settings.microEnabled ? 'var(--accent)' : 'var(--text-tertiary)' }}>
                 {microText}
               </strong>
             </div>
-            <div className="dash-cd cd2" data-g2="18">
+            <div className="dash-cd cd2" data-g2="18" style={settings.macroEnabled ? undefined : { opacity: 0.62 }}>
               <span>下一次大锻炼</span>
-              <strong className="num-tab" style={{ color: 'var(--accent-2)' }}>
+              <strong className="num-tab" style={{ color: settings.macroEnabled ? 'var(--accent-2)' : 'var(--text-tertiary)' }}>
                 {macroText}
               </strong>
             </div>

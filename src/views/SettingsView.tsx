@@ -11,8 +11,10 @@ import {
   makeLibraryDraft,
   makeRhythmDraft,
   makeScheduleDraft,
-  parseIntField,
-  parseTimeField,
+  validateLibraryDraft,
+  validateRhythmDraft,
+  validateScheduleDraft,
+  type FieldErrorMap,
   type LibraryDraft,
   type RhythmDraft,
   type ScheduleDraft
@@ -69,6 +71,21 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   const [tabDir, setTabDir] = useState<1 | -1>(1);
   const [editing, setEditing] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrorMap>({});
+  const [shaking, setShaking] = useState(false);
+  const [revealFilterAllSeq, setRevealFilterAllSeq] = useState(0);
+  const shakeTimerRef = useRef<number>(0);
+
+  const triggerShake = () => {
+    setShaking(false);
+    window.clearTimeout(shakeTimerRef.current);
+    window.requestAnimationFrame(() => {
+      setShaking(true);
+      shakeTimerRef.current = window.setTimeout(() => setShaking(false), 320);
+    });
+  };
+
+  useEffect(() => () => window.clearTimeout(shakeTimerRef.current), []);
 
   const [rhythmDraft, setRhythmDraft] = useState<RhythmDraft>(() => makeRhythmDraft(settings));
   const [scheduleDraft, setScheduleDraft] = useState<ScheduleDraft>(() => makeScheduleDraft(settings));
@@ -83,6 +100,41 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     }
   }, [settings, editing]);
 
+  // Live re-validation once errors are visible so fixing an invalid input clears its highlight immediately
+  const hasVisibleErrors = Object.keys(fieldErrors).length > 0 || formError !== null;
+
+  useEffect(() => {
+    if (!editing || !hasVisibleErrors) return;
+    if (tab === 'rhythm') {
+      const res = validateRhythmDraft(rhythmDraft, settings);
+      if (res.ok) {
+        setFieldErrors({});
+        setFormError(null);
+      } else {
+        setFieldErrors(res.errors);
+        setFormError(res.summary);
+      }
+    } else if (tab === 'schedule') {
+      const res = validateScheduleDraft(scheduleDraft, settings);
+      if (res.ok) {
+        setFieldErrors({});
+        setFormError(null);
+      } else {
+        setFieldErrors(res.errors);
+        setFormError(res.summary);
+      }
+    } else if (tab === 'library') {
+      const res = validateLibraryDraft(libraryDraft, resolveExercises(settings));
+      if (res.ok) {
+        setFieldErrors({});
+        setFormError(null);
+      } else {
+        setFieldErrors(res.errors);
+        setFormError(res.summary);
+      }
+    }
+  }, [editing, hasVisibleErrors, tab, rhythmDraft, scheduleDraft, libraryDraft, settings]);
+
   const isEditableTab = tab === 'rhythm' || tab === 'schedule' || tab === 'library';
 
   const resetCurrentDraft = () => {
@@ -90,6 +142,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setScheduleDraft(makeScheduleDraft(settings));
     setLibraryDraft(makeLibraryDraft(settings));
     setFormError(null);
+    setFieldErrors({});
     setEditing(false);
   };
 
@@ -108,107 +161,77 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
     setScheduleDraft(makeScheduleDraft(settings));
     setLibraryDraft(makeLibraryDraft(settings));
     setFormError(null);
+    setFieldErrors({});
     setEditing(true);
+  };
+
+  const focusFirstInvalidField = (fieldKey: string) => {
+    window.requestAnimationFrame(() => {
+      const container = scrollRef.current;
+      if (!container) return;
+      const escaped = typeof CSS !== 'undefined' && typeof CSS.escape === 'function' ? CSS.escape(fieldKey) : fieldKey;
+      const target = container.querySelector<HTMLElement>(`[data-field-key="${escaped}"]`);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const inp = target.querySelector<HTMLInputElement>('input');
+        inp?.focus();
+      } else {
+        container.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
   };
 
   const handleSaveCurrent = () => {
     if (tab === 'rhythm') {
-      const microInterval = parseIntField(rhythmDraft.microInterval, 1, 180, '轻放松间隔');
-      if (!microInterval.ok) return setFormError(microInterval.error);
-      const microDuration = parseIntField(rhythmDraft.microDuration, 1, 30, '轻放松时长');
-      if (!microDuration.ok) return setFormError(microDuration.error);
-      const macroInterval = parseIntField(rhythmDraft.macroInterval, 2, 240, '大锻炼间隔');
-      if (!macroInterval.ok) return setFormError(macroInterval.error);
-      const macroDuration = parseIntField(rhythmDraft.macroDuration, 1, 45, '大锻炼时长');
-      if (!macroDuration.ok) return setFormError(macroDuration.error);
-      if (macroInterval.value < microInterval.value) return setFormError('大锻炼间隔不能短于轻放松间隔');
-      const defaultSnooze = parseIntField(rhythmDraft.defaultSnooze, 1, 60, '默认推迟时长');
-      if (!defaultSnooze.ok) return setFormError(defaultSnooze.error);
-      const nudgeAfterSnoozes = parseIntField(rhythmDraft.nudgeAfterSnoozes, 0, 10, '连续推迟提示次数');
-      if (!nudgeAfterSnoozes.ok) return setFormError(nudgeAfterSnoozes.error);
-      const restBetweenSec = parseIntField(rhythmDraft.restBetweenSec, 3, 60, '动作间休息时长');
-      if (!restBetweenSec.ok) return setFormError(restBetweenSec.error);
-      const dailyGoalMin = parseIntField(rhythmDraft.dailyGoalMin, 5, 180, '每日目标时长');
-      if (!dailyGoalMin.ok) return setFormError(dailyGoalMin.error);
-
+      const res = validateRhythmDraft(rhythmDraft, settings);
+      if (!res.ok) {
+        setFieldErrors(res.errors);
+        setFormError(res.summary);
+        triggerShake();
+        onToast('存在未通过校验的数值，请按提示修改后再保存');
+        focusFirstInvalidField(res.firstErrorKey);
+        return;
+      }
+      setFieldErrors({});
       setFormError(null);
-      onUpdateSettings({
-        microInterval: microInterval.value,
-        microDuration: microDuration.value,
-        macroInterval: macroInterval.value,
-        macroDuration: macroDuration.value,
-        defaultSnooze: defaultSnooze.value,
-        nudgeAfterSnoozes: nudgeAfterSnoozes.value,
-        restBetweenSec: restBetweenSec.value,
-        dailyGoalMin: dailyGoalMin.value
-      });
+      onUpdateSettings(res.patch);
       setEditing(false);
       onToast('已保存提醒节奏设置');
       return;
     }
 
     if (tab === 'schedule') {
-      const startT = parseTimeField(scheduleDraft.startMonitorTime, '开始监控时间');
-      if (!startT.ok) return setFormError(startT.error);
-      const endT = parseTimeField(scheduleDraft.endMonitorTime, '结束监控时间');
-      if (!endT.ok) return setFormError(endT.error);
-      if (endT.minutes <= startT.minutes) return setFormError('结束监控时间必须晚于开始监控时间');
-      const startupDelay = parseIntField(scheduleDraft.startupDelayMin, 0, 120, '启动延迟缓冲');
-      if (!startupDelay.ok) return setFormError(startupDelay.error);
-      const idleReset = parseIntField(scheduleDraft.idleResetMin, 1, 60, '离开重置时长');
-      if (!idleReset.ok) return setFormError(idleReset.error);
-
-      let lunchStartVal = settings.lunchStart;
-      let lunchEndVal = settings.lunchEnd;
-      if (scheduleDraft.lunchDndEnabled) {
-        const ls = parseTimeField(scheduleDraft.lunchStart, '午休开始时间');
-        if (!ls.ok) return setFormError(ls.error);
-        const le = parseTimeField(scheduleDraft.lunchEnd, '午休结束时间');
-        if (!le.ok) return setFormError(le.error);
-        if (le.minutes <= ls.minutes) return setFormError('午休结束时间必须晚于午休开始时间');
-        lunchStartVal = ls.value;
-        lunchEndVal = le.value;
+      const res = validateScheduleDraft(scheduleDraft, settings);
+      if (!res.ok) {
+        setFieldErrors(res.errors);
+        setFormError(res.summary);
+        triggerShake();
+        onToast('存在不合法的时间或数值，请按提示修改后再保存');
+        focusFirstInvalidField(res.firstErrorKey);
+        return;
       }
-
-      const postBuf = parseIntField(scheduleDraft.postMeetingBufferMin, 1, 30, '避让后缓冲时长');
-      if (!postBuf.ok) return setFormError(postBuf.error);
-
+      setFieldErrors({});
       setFormError(null);
-      onUpdateSettings({
-        startMonitorTime: startT.value,
-        endMonitorTime: endT.value,
-        startupDelayMin: startupDelay.value,
-        activeTrackingOnly: scheduleDraft.activeTrackingOnly,
-        idleResetMin: idleReset.value,
-        lunchDndEnabled: scheduleDraft.lunchDndEnabled,
-        lunchStart: lunchStartVal,
-        lunchEnd: lunchEndVal,
-        nativeNotificationsEnabled: scheduleDraft.nativeNotificationsEnabled,
-        reminderDelivery: scheduleDraft.reminderDelivery,
-        smartDndNativeToast: scheduleDraft.smartDndNativeToast,
-        postMeetingBufferMin: postBuf.value
-      });
+      onUpdateSettings(res.patch);
       setEditing(false);
       onToast('已保存监控时间设置');
       return;
     }
 
     if (tab === 'library') {
-      const resolved = resolveExercises(settings);
-      const nextOverrides: SettingsConfig['exerciseOverrides'] = {};
-      for (const ex of resolved) {
-        const draftItem = libraryDraft.items[ex.id] || { enabled: ex.enabled, target: String(ex.target) };
-        const minVal = ex.mode === 'hold' ? 5 : 2;
-        const maxVal = ex.mode === 'hold' ? 300 : 200;
-        const parsed = parseIntField(draftItem.target, minVal, maxVal, `${ex.name}单组数量`);
-        if (!parsed.ok) return setFormError(parsed.error);
-        nextOverrides[ex.id] = { enabled: draftItem.enabled, target: parsed.value };
+      const res = validateLibraryDraft(libraryDraft, resolveExercises(settings));
+      if (!res.ok) {
+        setFieldErrors(res.errors);
+        setFormError(res.summary);
+        triggerShake();
+        setRevealFilterAllSeq((n) => n + 1);
+        onToast('动作数量需在 1 至 200 之间，请按提示修改后再保存');
+        window.setTimeout(() => focusFirstInvalidField(res.firstErrorKey), 40);
+        return;
       }
+      setFieldErrors({});
       setFormError(null);
-      onUpdateSettings({
-        silentJumpMode: libraryDraft.silentJumpMode,
-        exerciseOverrides: nextOverrides
-      });
+      onUpdateSettings(res.patch);
       setEditing(false);
       onToast('已保存并锁定动作管理设置');
     }
@@ -259,6 +282,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 draft={rhythmDraft}
                 editing={editing}
                 error={formError}
+                fieldErrors={fieldErrors}
+                shaking={shaking}
                 animClass={paneAnimClass}
                 onDraftChange={setRhythmDraft}
               />
@@ -268,6 +293,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 draft={scheduleDraft}
                 editing={editing}
                 error={formError}
+                fieldErrors={fieldErrors}
+                shaking={shaking}
                 animClass={paneAnimClass}
                 onDraftChange={setScheduleDraft}
                 onTestNativeNotification={onTestNativeNotification}
@@ -280,6 +307,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 draft={libraryDraft}
                 editing={editing}
                 error={formError}
+                fieldErrors={fieldErrors}
+                shaking={shaking}
+                revealFilterAllSeq={revealFilterAllSeq}
                 animClass={paneAnimClass}
                 onDraftChange={setLibraryDraft}
               />

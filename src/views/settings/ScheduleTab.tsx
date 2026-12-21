@@ -1,7 +1,14 @@
 import React from 'react';
 import { FluentSelect } from '../../components/FluentSelect';
 import type { ReminderDeliveryMode } from '../../types/models';
-import { G2NumberBox, G2TimeBox, SettingRow, type ScheduleDraft } from './SettingsControls';
+import {
+  G2NumberBox,
+  G2TimeBox,
+  SettingRow,
+  pickFirstError,
+  type FieldErrorMap,
+  type ScheduleDraft
+} from './SettingsControls';
 
 const SCHEDULE_PRESETS = [
   ['09:00', '18:30', '朝九晚六半'],
@@ -13,6 +20,8 @@ interface ScheduleTabProps {
   draft: ScheduleDraft;
   editing: boolean;
   error: string | null;
+  fieldErrors: FieldErrorMap;
+  shaking: boolean;
   animClass: string;
   onDraftChange: React.Dispatch<React.SetStateAction<ScheduleDraft>>;
   onTestNativeNotification: () => Promise<void>;
@@ -23,6 +32,8 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
   draft,
   editing,
   error,
+  fieldErrors,
+  shaking,
   animClass,
   onDraftChange,
   onTestNativeNotification,
@@ -30,14 +41,19 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
 }) => (
   <div key="pane-schedule" className={`set-pane ${animClass}`}>
     {error && (
-      <div className="form-error-banner" data-g2="11">
+      <div className="form-error-banner" data-g2="11" role="alert">
         {error}
       </div>
     )}
 
     <div className="set-section-sep">监控时段与启动缓冲</div>
 
-    <SettingRow title="每日监控时段" desc="仅在设定起止时间内计时和提醒，时段外自动静默" wrap>
+    <SettingRow
+      title="每日监控时段"
+      desc="仅在设定起止时间内计时和提醒（24 小时制 HH:mm，结束需晚于开始）"
+      errorText={pickFirstError(fieldErrors, ['startMonitorTime', 'endMonitorTime'])}
+      wrap
+    >
       {editing && (
         <div className="s-seg" data-g2="12">
           {SCHEDULE_PRESETS.map(([sVal, eVal, lbl]) => {
@@ -60,27 +76,40 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       <G2TimeBox
         prefix="开始"
         ariaLabel="开始监控时间"
+        fieldKey="startMonitorTime"
         value={draft.startMonitorTime}
         frozen={!editing}
+        invalid={Boolean(fieldErrors.startMonitorTime)}
+        shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, startMonitorTime: v }))}
       />
       <span className="s-unit">至</span>
       <G2TimeBox
         prefix="结束"
         ariaLabel="结束监控时间"
+        fieldKey="endMonitorTime"
         value={draft.endMonitorTime}
         frozen={!editing}
+        invalid={Boolean(fieldErrors.endMonitorTime)}
+        shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, endMonitorTime: v }))}
       />
     </SettingRow>
 
-    <SettingRow title="启动延迟缓冲" desc="开机或启动程序后先等待指定分钟再进入首轮周期（填 0 立即开始）">
+    <SettingRow
+      title="启动延迟缓冲"
+      desc="开机或启动程序后先等待指定分钟再进入首轮周期（范围 0 至 200，填 0 立即开始）"
+      errorText={fieldErrors.startupDelayMin || null}
+    >
       <G2NumberBox
         prefix="等待"
         suffix="分钟"
         ariaLabel="启动延迟分钟"
+        fieldKey="startupDelayMin"
         value={draft.startupDelayMin}
         frozen={!editing}
+        invalid={Boolean(fieldErrors.startupDelayMin)}
+        shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, startupDelayMin: v }))}
       />
     </SettingRow>
@@ -91,19 +120,23 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       title="仅操作电脑时推进计时"
       desc={
         draft.activeTrackingOnly
-          ? '超过 1 分钟无键鼠操作自动冻结，长时间离开后重置本轮'
+          ? '超过 1 分钟无键鼠操作自动冻结，长时间离开后重置本轮（范围 1 至 200 分钟）'
           : '已关闭，监控时段内将按固定时间持续计时（锁屏仍暂停）'
       }
+      errorText={fieldErrors.idleResetMin || null}
       wrap
     >
       <G2NumberBox
         prefix="离开超过"
         suffix="分钟重置"
         ariaLabel="离开重置分钟"
+        fieldKey="idleResetMin"
         value={draft.idleResetMin}
         frozen={!editing}
         disabled={!draft.activeTrackingOnly}
-        width={34}
+        invalid={Boolean(fieldErrors.idleResetMin)}
+        shaking={shaking}
+        width={36}
         onChange={(v) => onDraftChange((d) => ({ ...d, idleResetMin: v }))}
       />
       <button
@@ -115,20 +148,31 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
       />
     </SettingRow>
 
-    <SettingRow title="午休免打扰" desc="设定午休时段内暂停计时与提醒" wrap>
+    <SettingRow
+      title="午休免打扰"
+      desc="设定午休时段内暂停计时与提醒（需位于每日监控时段内）"
+      errorText={pickFirstError(fieldErrors, ['lunchStart', 'lunchEnd'])}
+      wrap
+    >
       <G2TimeBox
         ariaLabel="午休开始时间"
+        fieldKey="lunchStart"
         value={draft.lunchStart}
         frozen={!editing}
         disabled={!draft.lunchDndEnabled}
+        invalid={Boolean(fieldErrors.lunchStart)}
+        shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, lunchStart: v }))}
       />
       <span className="s-unit">至</span>
       <G2TimeBox
         ariaLabel="午休结束时间"
+        fieldKey="lunchEnd"
         value={draft.lunchEnd}
         frozen={!editing}
         disabled={!draft.lunchDndEnabled}
+        invalid={Boolean(fieldErrors.lunchEnd)}
+        shaking={shaking}
         onChange={(v) => onDraftChange((d) => ({ ...d, lunchEnd: v }))}
       />
       <button
@@ -178,20 +222,28 @@ export const ScheduleTab: React.FC<ScheduleTabProps> = ({
         type="button"
         disabled={!editing}
         className={`f-toggle ${draft.nativeNotificationsEnabled ? 'on' : ''}`}
-        aria-label="Windows 原生通知开关"
+        aria-label="原生通知开关"
         onClick={() => onDraftChange((d) => ({ ...d, nativeNotificationsEnabled: !d.nativeNotificationsEnabled }))}
       />
     </SettingRow>
 
-    <SettingRow title="会议与全屏视频避让" desc="摄像头占用或全屏播放时不打断当前演示，改发系统通知并顺延" wrap>
+    <SettingRow
+      title="会议与全屏视频避让"
+      desc="摄像头占用或全屏播放时不打断当前演示，改发系统通知并顺延（缓冲范围 0 至 200 分钟）"
+      errorText={fieldErrors.postMeetingBufferMin || null}
+      wrap
+    >
       <G2NumberBox
         prefix="结束后缓冲"
         suffix="分钟"
         ariaLabel="避让后缓冲分钟"
+        fieldKey="postMeetingBufferMin"
         value={draft.postMeetingBufferMin}
         frozen={!editing}
         disabled={!draft.smartDndNativeToast}
-        width={34}
+        invalid={Boolean(fieldErrors.postMeetingBufferMin)}
+        shaking={shaking}
+        width={36}
         onChange={(v) => onDraftChange((d) => ({ ...d, postMeetingBufferMin: v }))}
       />
       <button

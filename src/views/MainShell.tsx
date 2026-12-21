@@ -133,6 +133,8 @@ export const MainShell: React.FC<MainShellProps> = ({
         return '会议避让中';
       case 'in-session':
         return '运动进行中';
+      case 'all-disabled':
+        return '定时提醒已关闭';
       default:
         return `计时中，${settings.endMonitorTime} 结束`;
     }
@@ -143,7 +145,8 @@ export const MainShell: React.FC<MainShellProps> = ({
     scheduler.phase === 'lunch-dnd' ||
     scheduler.phase === 'after-hours' ||
     scheduler.phase === 'paused-manual' ||
-    scheduler.phase === 'dnd-manual';
+    scheduler.phase === 'dnd-manual' ||
+    scheduler.phase === 'all-disabled';
 
   return (
     <div className="acrylic-shell">

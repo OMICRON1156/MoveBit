@@ -24,21 +24,22 @@ export function estimateKcal(met: number, weightKg: number, durationSec: number)
 }
 
 /**
- * Converts burned kcal into intuitive everyday snack equivalents
- * calibrated against 《中国食物成分表》 standard reference servings.
+ * Converts burned kcal into motivating everyday snack equivalents
+ * calibrated against standard commercial snack servings (no fruits/veggies).
  */
 export function formatSnackEquivalent(kcal: number): string {
   if (!Number.isFinite(kcal) || kcal <= 0) return '';
-  if (kcal < 35) return '约 1 粒奶糖';
+  if (kcal < 35) return '约 1 颗奶糖';
   if (kcal < 60) return '约 1 块奥利奥';
-  if (kcal < 90) return '约 1 瓶养乐多';
-  if (kcal < 130) return '约 1 个苹果';
-  if (kcal < 160) return '约 1 听可乐';
-  if (kcal < 220) return '约 1 小包薯片';
-  if (kcal < 320) return '约 1 个蛋挞';
-  if (kcal < 480) return '约 1 杯轻乳茶';
-  if (kcal < 570) return '约 2 个蛋挞';
-  return `约 ${Math.max(2, Math.round(kcal / 380))} 杯轻乳茶`;
+  if (kcal < 90) return '约 1 颗费列罗';
+  if (kcal < 130) return '约 1 个蛋黄派';
+  if (kcal < 165) return '约 1 听可乐';
+  if (kcal < 225) return '约 1 小包薯片';
+  if (kcal < 300) return '约 1 个蛋挞';
+  if (kcal < 400) return '约 1 份中薯条';
+  if (kcal < 550) return '约 1 杯珍珠奶茶';
+  if (kcal < 700) return '约 1 个炸鸡汉堡';
+  return `约 ${Math.max(2, Math.round(kcal / 450))} 杯珍珠奶茶`;
 }
 
 export function isValidWorkoutRecord(rec: HistoryRecord): boolean {

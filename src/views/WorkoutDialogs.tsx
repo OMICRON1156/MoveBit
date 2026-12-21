@@ -18,25 +18,13 @@ export const WorkoutDoneView: React.FC<{
 }> = ({ isHudOnly, elapsedMin, completedSets, outroSec, hudPointerProps, onFinish }) => {
   const doneBody = (
     <div
-      className={isHudOnly ? 'hud-glass' : 'f-card'}
+      className={`${isHudOnly ? 'hud-glass' : 'f-card'} done-card-in`}
       data-g2="20"
       data-g2-stroke={isHudOnly ? 'rgba(255, 255, 255, 0.14)' : 'var(--stroke-card)'}
       style={{ maxWidth: 440, textAlign: 'center', padding: '32px 28px' }}
       {...hudPointerProps}
     >
-      <div
-        style={{
-          width: 54,
-          height: 54,
-          borderRadius: '50%',
-          background: 'var(--accent-soft)',
-          color: 'var(--accent)',
-          display: 'inline-flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          marginBottom: 14
-        }}
-      >
+      <div className="done-badge">
         <IconCheck size={26} />
       </div>
       <h2 style={{ margin: '0 0 8px', fontSize: 22 }}>本次运动已完成</h2>
@@ -82,7 +70,7 @@ export const WorkoutRestModal: React.FC<{
 }> = ({ restLeft, nextEx, nextIndexLabel, hudPointerProps, onExtendRest, onStartNext }) => (
   <div className="hud-center-stage" style={{ zIndex: 22 }}>
     <div
-      className="hud-glass"
+      className="hud-glass done-card-in"
       data-g2="20"
       data-g2-stroke="rgba(255, 255, 255, 0.14)"
       style={{ maxWidth: 480, width: '100%', textAlign: 'center', padding: '26px 28px' }}
@@ -92,6 +80,8 @@ export const WorkoutRestModal: React.FC<{
         组间休息
       </span>
       <div
+        key={restLeft}
+        className="countdown-pop"
         style={{
           fontSize: 44,
           fontWeight: 700,

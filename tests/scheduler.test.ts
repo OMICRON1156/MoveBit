@@ -130,4 +130,45 @@ describe('BreakScheduler', () => {
     s.completeSession('micro', true);
     expect(s.getSnapshot().snoozeStreak).toBe(0);
   });
+
+  it('supports micro-only, macro-only, and both-disabled independent reminder toggles', async () => {
+    // 1. Micro-only: macro never fires even after 90 minutes
+    const onMicroOnly = vi.fn();
+    const sMicro = new BreakScheduler(
+      makeSettings({ microEnabled: true, macroEnabled: false, microInterval: 20, macroInterval: 30 }),
+      { onTriggerBreak: onMicroOnly, onDndDefer: vi.fn() },
+      new Date(2026, 11, 19, 14, 0, 0)
+    );
+    await sMicro.tick(1800, 0, new Date(2026, 11, 19, 14, 30, 0), freeDnd);
+    expect(onMicroOnly).toHaveBeenCalledTimes(1);
+    expect(onMicroOnly).toHaveBeenCalledWith('micro', 0);
+
+    // 2. Macro-only: micro never fires at 20 min, macro fires cleanly at 60 min
+    const onMacroOnly = vi.fn();
+    const sMacro = new BreakScheduler(
+      makeSettings({ microEnabled: false, macroEnabled: true, microInterval: 20, macroInterval: 60 }),
+      { onTriggerBreak: onMacroOnly, onDndDefer: vi.fn() },
+      new Date(2026, 11, 19, 14, 0, 0)
+    );
+    await sMacro.tick(1800, 0, new Date(2026, 11, 19, 14, 30, 0), freeDnd);
+    expect(onMacroOnly).not.toHaveBeenCalled();
+    await sMacro.tick(1800, 0, new Date(2026, 11, 19, 15, 0, 0), freeDnd);
+    expect(onMacroOnly).toHaveBeenCalledTimes(1);
+    expect(onMacroOnly).toHaveBeenCalledWith('macro', 0);
+
+    // 3. Both disabled -> all-disabled phase, zero triggers, recovers when re-enabled
+    const onNone = vi.fn();
+    const sNone = new BreakScheduler(
+      makeSettings({ microEnabled: false, macroEnabled: false }),
+      { onTriggerBreak: onNone, onDndDefer: vi.fn() },
+      new Date(2026, 11, 19, 14, 0, 0)
+    );
+    await sNone.tick(3600, 0, new Date(2026, 11, 19, 15, 0, 0), freeDnd);
+    expect(sNone.getSnapshot().phase).toBe('all-disabled');
+    expect(onNone).not.toHaveBeenCalled();
+
+    sNone.updateSettings(makeSettings({ microEnabled: true, macroEnabled: false, microInterval: 15 }));
+    expect(sNone.getSnapshot().phase).toBe('active');
+    expect(sNone.getSnapshot().microRemainingSec).toBe(900);
+  });
 });
