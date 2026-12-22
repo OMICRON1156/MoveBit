@@ -123,7 +123,8 @@ export const CameraTab: React.FC<CameraTabProps> = ({
             value={settings.cameraId}
             options={cameras}
             onChange={(v) => onUpdateSettings({ cameraId: v })}
-            minWidth={192}
+            minWidth={172}
+            maxWidth={218}
           />
         </SettingRow>
 

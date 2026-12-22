@@ -162,6 +162,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   const goalPct = summary.goalPercent;
 
   const barRowRef = useRef<HTMLDivElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
   const [hoverTip, setHoverTip] = useState<{ part: BodyPartStat; leftPx: number } | null>(null);
 
   const microText = fmtCountdown(
@@ -182,7 +183,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     if (!rowEl) return;
     const rr = rowEl.getBoundingClientRect();
     const sr = e.currentTarget.getBoundingClientRect();
-    const clamped = Math.max(72, Math.min(rr.width - 72, sr.left - rr.left + sr.width / 2));
+    const halfW = Math.max(84, Math.ceil((tipRef.current?.offsetWidth || 168) / 2) + 4);
+    const maxCenter = Math.max(halfW, rr.width - halfW);
+    const clamped = Math.max(halfW, Math.min(maxCenter, sr.left - rr.left + sr.width / 2));
     setHoverTip({ part, leftPx: clamped });
   };
 
@@ -200,6 +203,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           {/* PURE FLAT MATTE BORDERLESS 5-PART CAPSULE BAR + STANDALONE GRAY UNREACHED CAPSULE */}
           <div className="dash-bar-wrap">
             <div
+              ref={tipRef}
               className={`dash-tip ${hoverTip ? 'show' : ''}`}
               data-g2="12"
               style={{ left: hoverTip ? `${hoverTip.leftPx}px` : '50%' }}

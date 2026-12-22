@@ -27,7 +27,9 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
     topPx: 24
   });
   const stageRef = useRef<HTMLDivElement>(null);
+  const barTipRef = useRef<HTMLDivElement>(null);
   const heatWrapRef = useRef<HTMLDivElement>(null);
+  const heatTipRef = useRef<HTMLDivElement>(null);
   const [stageH, setStageH] = useState<number>(364);
 
   const handleBarEnter = (point: PeriodSeriesPoint, e: React.MouseEvent<HTMLDivElement>) => {
@@ -35,7 +37,9 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
     if (!stageEl) return;
     const sr = stageEl.getBoundingClientRect();
     const br = e.currentTarget.getBoundingClientRect();
-    const clamped = Math.max(96, Math.min(sr.width - 96, br.left - sr.left + br.width / 2));
+    const halfW = Math.max(108, Math.ceil((barTipRef.current?.offsetWidth || 216) / 2) + 4);
+    const maxCenter = Math.max(halfW, sr.width - halfW);
+    const clamped = Math.max(halfW, Math.min(maxCenter, br.left - sr.left + br.width / 2));
     setBarTip({ visible: true, point, leftPx: clamped });
   };
 
@@ -48,7 +52,9 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
     if (!wrapEl) return;
     const wr = wrapEl.getBoundingClientRect();
     const cr = e.currentTarget.getBoundingClientRect();
-    const leftPx = Math.max(66, Math.min(wr.width - 66, cr.left - wr.left + cr.width / 2));
+    const halfW = Math.max(66, Math.ceil((heatTipRef.current?.offsetWidth || 124) / 2) + 4);
+    const maxCenter = Math.max(halfW, wr.width - halfW);
+    const leftPx = Math.max(halfW, Math.min(maxCenter, cr.left - wr.left + cr.width / 2));
     const topPx = cr.top - wr.top;
     setHeatTip({ visible: true, cell, leftPx, topPx });
   };
@@ -151,6 +157,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
 
             <div className="rec-chart-stage" ref={stageRef}>
               <div
+                ref={barTipRef}
                 className={`rec-chart-tip ${barTip.visible ? 'show' : ''}`}
                 data-g2="12"
                 style={{ left: `${barTip.leftPx}px` }}
@@ -215,6 +222,7 @@ export const RecordsView: React.FC<RecordsViewProps> = ({ history, settings }) =
             <div className="rec-right-stack">
               <div className="rec-heat-wrap" ref={heatWrapRef}>
                 <div
+                  ref={heatTipRef}
                   className={`rec-heat-tip num-tab ${heatTip.visible ? 'show' : ''}`}
                   data-g2="10"
                   style={{ left: `${heatTip.leftPx}px`, top: `${heatTip.topPx}px` }}

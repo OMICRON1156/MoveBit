@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/OMICRON1156/MoveBit/releases">
-    <img src="https://img.shields.io/badge/版本-v0.3.1-F26D7D?style=flat-square" alt="版本 v0.3.1" />
+    <img src="https://img.shields.io/badge/版本-v0.3.2-F26D7D?style=flat-square" alt="版本 v0.3.2" />
   </a>
   <img src="https://img.shields.io/badge/平台-Windows%2010%2F11%20%7C%20macOS-1B6FE0?style=flat-square" alt="支持 Windows 与 macOS" />
   <img src="https://img.shields.io/badge/识别方式-100%25%20本地离线%20AI-2A9D8F?style=flat-square" alt="100% 本地离线 AI" />
@@ -99,10 +99,10 @@
 
 | 你的电脑 | 下载哪个 | 说明 |
 | :--- | :--- | :--- |
-| **Windows（Intel / AMD 64 位）** | [MoveBit-0.3.1-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.1/MoveBit-0.3.1-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
-| **Windows（ARM64）** | [MoveBit-0.3.1-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.1/MoveBit-0.3.1-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
-| **macOS（M 系列芯片）** | [MoveBit-0.3.1-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.1/MoveBit-0.3.1-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
-| **macOS（英特尔芯片）** | [MoveBit-0.3.1-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.1/MoveBit-0.3.1-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
+| **Windows（Intel / AMD 64 位）** | [MoveBit-0.3.2-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
+| **Windows（ARM64）** | [MoveBit-0.3.2-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
+| **macOS（M 系列芯片）** | [MoveBit-0.3.2-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
+| **macOS（英特尔芯片）** | [MoveBit-0.3.2-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
 
 > [!TIP]
 > **从旧版本升级？无需先卸载！**

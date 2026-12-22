@@ -1652,9 +1652,12 @@
 }
 .set-cam-cols {
   display: grid;
-  grid-template-columns: 1.38fr 1px 0.88fr;
-  gap: 28px;
+  grid-template-columns: minmax(0, 1.38fr) 1px minmax(0, 0.88fr);
+  gap: clamp(16px, 2.4vw, 28px);
   align-items: start;
+}
+.set-cam-cols > * {
+  min-width: 0;
 }
 
 /* =====================================================================
@@ -1720,6 +1723,7 @@
   position: relative;
   display: inline-block;
   min-width: 112px;
+  max-width: 100%;
 }
 .f-combo.open {
   z-index: 150;
@@ -1772,6 +1776,11 @@
   animation: flyoutIn 0.14s var(--ease-fluent);
   transform-origin: top right;
 }
+.f-combo-menu-wrap.f-combo-portal {
+  position: fixed;
+  z-index: 250;
+  min-width: 0;
+}
 .f-combo-ambient {
   position: absolute;
   inset: 2px;
@@ -1780,9 +1789,14 @@
   pointer-events: none;
   z-index: 0;
 }
-.f-combo.flip-up .f-combo-menu-wrap {
+.f-combo.flip-up .f-combo-menu-wrap,
+.f-combo-menu-wrap.flip-up {
   top: auto;
   bottom: calc(100% + 6px);
+  transform-origin: bottom right;
+}
+.f-combo-menu-wrap.f-combo-portal.flip-up {
+  top: auto;
   transform-origin: bottom right;
 }
 .f-combo-menu-shell {
