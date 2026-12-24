@@ -62,6 +62,7 @@ export interface ExerciseDefinition {
   name: string;
   mode: ExerciseMode;
   defaultTarget: number;
+  defaultCountdownSec: number;
   unit: '次' | '秒' | '圈';
   met: number;
   estimatedSecPerSet: number;

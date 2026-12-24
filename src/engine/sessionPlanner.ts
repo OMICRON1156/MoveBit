@@ -40,13 +40,17 @@ export function planSessionExercises(
   const plan: ResolvedExercise[] = [];
   let accSec = 0;
 
+  const isPureCountdown = settings.cameraEnabled === false;
   for (let pass = 0; pass < 3 && accSec < targetTotalSec; pass++) {
     for (const item of scored) {
       if (pass > 0 && plan.length >= 6) break;
       const prev = plan[plan.length - 1];
       if (prev && prev.id === item.ex.id && scored.length > 1) continue;
       plan.push(item.ex);
-      accSec += item.ex.estimatedSecPerSet + (plan.length > 1 ? restSec : 0);
+      const exSec = isPureCountdown
+        ? item.ex.countdownSec + (item.ex.splitStages ? item.ex.splitStages.transitionSec : 0)
+        : item.ex.estimatedSecPerSet;
+      accSec += exSec + (plan.length > 1 ? restSec : 0);
       if (accSec >= targetTotalSec * 0.88) break;
     }
   }

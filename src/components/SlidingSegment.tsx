@@ -11,6 +11,7 @@ interface SlidingSegmentProps<T extends string> {
   value: T;
   options: SegmentOption<T>[];
   onChange: (val: T) => void;
+  disabled?: boolean;
   className?: string;
   outerG2?: string;
   pillG2?: string;
@@ -27,6 +28,7 @@ export function SlidingSegment<T extends string>({
   value,
   options,
   onChange,
+  disabled = false,
   className = 's-seg',
   outerG2 = '12',
   pillG2 = '9',
@@ -93,10 +95,11 @@ export function SlidingSegment<T extends string>({
   return (
     <div
       ref={containerRef}
-      className={`${className} sliding-host`}
+      className={`${className} sliding-host ${disabled ? 'disabled' : ''}`}
       data-g2={outerG2 || undefined}
       role={role}
       aria-label={ariaLabel}
+      aria-disabled={disabled || undefined}
     >
       <span
         ref={pillRef}
@@ -119,10 +122,13 @@ export function SlidingSegment<T extends string>({
               btnRefs.current[opt.value] = el;
             }}
             type="button"
+            disabled={disabled}
             role={role === 'tablist' ? 'tab' : undefined}
             aria-selected={role === 'tablist' ? active : undefined}
             className={`sliding-btn ${active ? 'active' : ''}`}
-            onClick={() => onChange(opt.value)}
+            onClick={() => {
+              if (!disabled) onChange(opt.value);
+            }}
           >
             {opt.dotColor && <span className="sw-dot" style={{ background: opt.dotColor }} />}
             {opt.label}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, sanitizeSettings } from '../electron/sharedTypes';
 import { resolveExercises } from '../src/data/exerciseCatalog';
+import { planSessionExercises } from '../src/engine/sessionPlanner';
 import {
   makeLibraryDraft,
   makeRhythmDraft,
@@ -162,5 +163,45 @@ describe('Settings Numeric (0-200) & Time Window Validation', () => {
     expect(corrupted.dailyGoalMin).toBe(DEFAULT_SETTINGS.dailyGoalMin);
     expect(corrupted.restBetweenSec).toBe(DEFAULT_SETTINGS.restBetweenSec);
     expect(corrupted.startupDelayMin).toBe(DEFAULT_SETTINGS.startupDelayMin);
+  });
+
+  it('edits countdown seconds independently in pure-countdown mode without overwriting camera rep targets', () => {
+    const countdownSettings = sanitizeSettings({ cameraEnabled: false });
+    expect(countdownSettings.cameraEnabled).toBe(false);
+
+    const resolved = resolveExercises(countdownSettings);
+    const squat = resolved.find((e) => e.id === 'squat')!;
+    expect(squat.target).toBe(36);
+    expect(squat.countdownSec).toBe(60);
+
+    const draft = makeLibraryDraft(countdownSettings);
+    expect(draft.mode).toBe('countdown');
+    expect(draft.items.squat.target).toBe('60');
+
+    // Update squat countdown to 45s and verify camera rep target stays 36
+    draft.items.squat = { enabled: true, target: '45' };
+    const valid = validateLibraryDraft(draft, resolved);
+    expect(valid.ok).toBe(true);
+    if (valid.ok) {
+      expect(valid.patch.exerciseOverrides?.squat).toEqual({
+        enabled: true,
+        target: 36,
+        countdownSec: 45
+      });
+    }
+
+    // Reject out-of-range countdown values with positive wording
+    draft.items.squat = { enabled: true, target: '0' };
+    const invalid = validateLibraryDraft(draft, resolved);
+    expect(invalid.ok).toBe(false);
+    if (!invalid.ok) {
+      expect(invalid.errors.squat).toContain('1 至 200 的整数');
+      expect(invalid.errors.squat).not.toMatch(/非法|不合法/);
+    }
+
+    // Verify pure-countdown session planner schedules ~8 standing exercises for a 10-min macro break
+    const macroPlan = planSessionExercises('macro', { ...countdownSettings, macroDuration: 10, restBetweenSec: 10 }, []);
+    expect(macroPlan.length).toBeGreaterThanOrEqual(7);
+    expect(macroPlan.length).toBeLessThanOrEqual(9);
   });
 });

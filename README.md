@@ -8,7 +8,7 @@
 
 <p>
   <a href="https://github.com/OMICRON1156/MoveBit/releases">
-    <img src="https://img.shields.io/badge/版本-v0.3.2-F26D7D?style=flat-square" alt="版本 v0.3.2" />
+    <img src="https://img.shields.io/badge/版本-v0.3.3-F26D7D?style=flat-square" alt="版本 v0.3.3" />
   </a>
   <img src="https://img.shields.io/badge/平台-Windows%2010%2F11%20%7C%20macOS-1B6FE0?style=flat-square" alt="支持 Windows 与 macOS" />
   <img src="https://img.shields.io/badge/识别方式-100%25%20本地离线%20AI-2A9D8F?style=flat-square" alt="100% 本地离线 AI" />
@@ -64,7 +64,7 @@
     <td width="50%" align="center">
       <img src="docs/screenshots/appearance-3d.png" alt="原生亚克力与 3D 小人材质调节" width="100%" />
       <br />
-      <sub><strong>原生亚克力材质</strong>：自由调节背景通透度与 3D 磨砂示范小人质感</sub>
+      <sub><strong>原生亚克力材质与 3D 示范外观</strong>：自由调节背景通透度，支持自定义小豆子配色与手部特写质感</sub>
     </td>
     <td width="50%" align="center">
       <img src="docs/screenshots/library.png" alt="31 个办公室微运动动作库" width="100%" />
@@ -85,10 +85,10 @@
 ## 为什么你会喜欢它
 
 - **动作幅度小，在工位上不社死**：内置 **31 个专为办公桌设计的动作**，分为“坐姿轻放松”（21 个，含 7 个专门舒缓鼠标手与键盘手的手腕活络操）和“站立大锻炼”（10 个，支持开启开合跳静音版，不吵楼下邻居和同事）。
-- **前置摄像头本地 AI 识别，自动计数计时**：同时支持全身姿态与手部手势识别，拉伸类动作自动按保持时长计时，重复类动作自动计数；不方便开摄像头时也可随时一键切到倒计时跟练。
+- **前置摄像头本地 AI 识别，也可一键切纯倒计时**：同时支持全身姿态与手部手势识别，拉伸类动作自动按保持时长计时，重复类动作自动计数；在「设置 → 镜头声音」中也可手动关闭摄像头，全部 31 个动作自动切为纯倒计时跟练（不调用镜头、不加载识别引擎）。
 - **开会绝不突然弹窗打扰**：自动感知摄像头占用与全屏播放/演示状态，正在视频会议或看全屏内容时自动静默顺延，等会议结束缓冲几分钟后再提醒你。
 - **超轻后台常驻，几乎感觉不到它在运行**：关闭主窗口后自动缩入系统托盘（macOS 顶部菜单栏）并释放界面内存，后台常驻内存占用可压低至约 **12 MB**。
-- **耐看的原生磨砂质感与 3D 示范**：在 Windows 11 上采用系统原生亚克力材质与 Fluent UI 2 设计语言，在 macOS 上自适应系统原生毛玻璃与标题栏布局；每个动作都配有可旋转预览的极简磨砂亚克力 3D 示范模型，手部操与踮脚动作会自动切换至锻炼部位特写。
+- **耐看的原生磨砂质感与开源 3D 示范**：在 Windows 11 上采用系统原生亚克力材质与 Fluent UI 2 设计语言，在 macOS 上自适应系统原生毛玻璃与标题栏布局；全身 24 个动作采用 **Quaternius 圆滚滚卡通小豆子（CC0）**，7 个手腕活络操采用 **W3C WebXR 官方极简磨砂五指手模（MIT）**，所有动作均支持 360 度旋转预览并与主题色实时联动。
 - **热量换算成小零食，更有成就感**：每天的活动总览把枯燥的卡路里换算成奥利奥、蛋黄派、可乐、薯片、蛋挞、珍珠奶茶等日常小零食，坚持起来更有动力。
 
 ---
@@ -99,10 +99,10 @@
 
 | 你的电脑 | 下载哪个 | 说明 |
 | :--- | :--- | :--- |
-| **Windows（Intel / AMD 64 位）** | [MoveBit-0.3.2-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-win-x64-Setup.exe) | 中文安装向导，约 93 MB |
-| **Windows（ARM64）** | [MoveBit-0.3.2-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
-| **macOS（M 系列芯片）** | [MoveBit-0.3.2-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
-| **macOS（英特尔芯片）** | [MoveBit-0.3.2-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.2/MoveBit-0.3.2-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
+| **Windows（Intel / AMD 64 位）** | [MoveBit-0.3.3-win-x64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.3/MoveBit-0.3.3-win-x64-Setup.exe) | 中文安装向导，约 94 MB |
+| **Windows（ARM64）** | [MoveBit-0.3.3-win-arm64-Setup.exe](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.3/MoveBit-0.3.3-win-arm64-Setup.exe) | 骁龙 / Surface ARM 专用，约 90 MB |
+| **macOS（M 系列芯片）** | [MoveBit-0.3.3-mac-arm64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.3/MoveBit-0.3.3-mac-arm64.dmg) | 拖进「应用程序」即可，约 108 MB |
+| **macOS（英特尔芯片）** | [MoveBit-0.3.3-mac-x64.dmg](https://github.com/OMICRON1156/MoveBit/releases/download/v0.3.3/MoveBit-0.3.3-mac-x64.dmg) | 拖进「应用程序」即可，约 111 MB |
 
 > [!TIP]
 > **从旧版本升级？无需先卸载！**
@@ -136,7 +136,7 @@
 没有退出，它会自动缩到右下角系统托盘（Mac 在屏幕顶部菜单栏）并进入极低内存休眠状态继续帮你计时。点击托盘图标即可重新打开主界面，右键托盘图标可以随时一键开始轻放松、站立锻炼、暂停 1 小时或彻底退出。
 
 **Q：我的台式机没有摄像头，或者在办公室不想开摄像头能用吗？**
-完全可以。软件内置无摄像头倒计时跟练模式，而且即使开启摄像头，也支持在「设置 → 镜头声音」里把预览画面设为模糊或极简轮廓，既能识别动作又不露脸。
+完全可以。你可以在「设置 → 镜头声音」顶部直接把动作跟练模式切换为「纯倒计时」，软件将彻底跳过摄像头调用与识别引擎加载，所有 31 个动作自动按校准后的倒计时秒数跟练（可在动作管理中自由调整每个动作的秒数）；开启摄像头时也支持将预览画面设为模糊或极简轮廓，既能识别动作又不露脸。
 
 **Q：软件后续会支持鸿蒙电脑（HarmonyOS PC）或 Linux 吗？**
 当前版本优先保证 Windows 与 macOS 的完整体验，后续会视反馈逐步探索更多桌面平台。欢迎在 [Issues](https://github.com/OMICRON1156/MoveBit/issues) 里提需求或反馈任何使用上的小毛病。
@@ -172,7 +172,7 @@ npm run package:mac   # macOS DMG (arm64 & x64)
 ## 致谢
 
 - 特别感谢 **Gemini Neon** 的技术支持！从零开始陪着一起敲定架构、打磨界面和 3D 示范，一路把一个念头做成了能真正天天用的小工具。
-- 感谢 Google MediaPipe 与 Three.js 开源社区提供强悍的本地视觉识别与 3D 渲染能力。
+- 感谢 Google MediaPipe、Three.js、Quaternius（CC0 角色模型）与 W3C Immersive Web Working Group（MIT 手部模型）等开源社区提供的优秀基础组件，详见 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)。
 - 感谢我的所有医生朋友、网感朋友、啰嗦朋友，以及像我一样的懒狗朋友。
 
 ---

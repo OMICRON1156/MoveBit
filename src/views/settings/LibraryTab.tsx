@@ -44,6 +44,7 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
 }) => {
   const [libFilter, setLibFilter] = useState<'all' | 'micro' | 'hand' | 'macro'>('all');
   const [previewEx, setPreviewEx] = useState<ResolvedExercise | null>(null);
+  const isCountdownMode = settings.cameraEnabled === false;
 
   React.useEffect(() => {
     if (revealFilterAllSeq > 0) setLibFilter('all');
@@ -100,7 +101,8 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
 
       <div className="lib-grid">
         {filteredExercises.map((ex, idx) => {
-          const draftItem = draft.items[ex.id] || { enabled: ex.enabled, target: String(ex.target) };
+          const fallbackVal = isCountdownMode ? ex.countdownSec : ex.target;
+          const draftItem = draft.items[ex.id] || { enabled: ex.enabled, target: String(fallbackVal) };
           const itemErr = fieldErrors[ex.id];
           return (
             <div
@@ -150,8 +152,8 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
 
                 <div className="set-row-ctrl" style={{ flexWrap: 'nowrap' }}>
                   <G2NumberBox
-                    suffix={ex.unit}
-                    ariaLabel={`${ex.name}单组数量`}
+                    suffix={isCountdownMode ? '秒' : ex.unit}
+                    ariaLabel={isCountdownMode ? `${ex.name}倒计时秒数` : `${ex.name}单组数量`}
                     fieldKey={ex.id}
                     value={draftItem.target}
                     frozen={!editing}
@@ -212,9 +214,13 @@ export const LibraryTab: React.FC<LibraryTabProps> = ({
                   <div style={{ fontSize: 16, fontWeight: 700 }}>{previewEx.name}</div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
                     {previewEx.part} /{' '}
-                    {previewEx.splitStages
-                      ? `${previewEx.mode === 'hold' ? '左右各 ' : '两段共 '}${previewEx.mode === 'hold' ? Math.round(previewEx.defaultTarget / 2) : previewEx.defaultTarget} ${previewEx.unit}`
-                      : `默认 ${previewEx.defaultTarget} ${previewEx.unit}`}{' '}
+                    {isCountdownMode
+                      ? previewEx.splitStages
+                        ? `左右各 ${Math.round(previewEx.defaultCountdownSec / 2)} 秒`
+                        : `默认 ${previewEx.defaultCountdownSec} 秒`
+                      : previewEx.splitStages
+                        ? `${previewEx.mode === 'hold' ? '左右各 ' : '两段共 '}${previewEx.mode === 'hold' ? Math.round(previewEx.defaultTarget / 2) : previewEx.defaultTarget} ${previewEx.unit}`
+                        : `默认 ${previewEx.defaultTarget} ${previewEx.unit}`}{' '}
                     / 按住可 360 度旋转
                   </div>
                 </div>

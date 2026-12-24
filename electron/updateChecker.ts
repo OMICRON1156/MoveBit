@@ -2,6 +2,7 @@ import { GITHUB_RELEASES_URL, GITHUB_REPO_URL, type UpdateCheckResult } from './
 
 const GITHUB_LATEST_API_URL = 'https://api.github.com/repos/OMICRON1156/MoveBit/releases/latest';
 const GITHUB_LATEST_WEB_URL = `${GITHUB_RELEASES_URL}/latest`;
+const GITHUB_RELEASES_ATOM_URL = `${GITHUB_RELEASES_URL}.atom`;
 const DEFAULT_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 8000;
 
@@ -43,6 +44,26 @@ export function parseTagFromReleaseUrl(finalUrl: string): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Extracts the latest release tag from GitHub's /releases/latest HTML page or releases.atom feed.
+ * Needed because Electron 35's net.fetch() returns status 200 with an empty res.url after redirects.
+ */
+export function parseTagFromReleaseBody(body: string): string | null {
+  if (!body || typeof body !== 'string') return null;
+  const canonical = /<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']*\/releases\/tag\/[^"'?#]+)["']/i.exec(body);
+  if (canonical?.[1]) {
+    const t = parseTagFromReleaseUrl(canonical[1]);
+    if (t) return t;
+  }
+  const atomLink = /<entry>[\s\S]*?<link[^>]+href=["']([^"']*\/releases\/tag\/[^"'?#]+)["']/i.exec(body);
+  if (atomLink?.[1]) {
+    const t = parseTagFromReleaseUrl(atomLink[1]);
+    if (t) return t;
+  }
+  const tagPath = /\/OMICRON1156\/MoveBit\/releases\/tag\/(v?\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?)/i.exec(body);
+  return tagPath?.[1] ? decodeURIComponent(tagPath[1]) : null;
 }
 
 export function pickRecommendedAssetName(
@@ -220,15 +241,38 @@ export class UpdateChecker {
         },
         signal: controller.signal
       });
-      if (!res.ok || !res.url) return null;
-      const tag = parseTagFromReleaseUrl(res.url);
+      let tag: string | null = null;
+      let finalUrl = res.url || '';
+      if (res.ok) {
+        tag = finalUrl ? parseTagFromReleaseUrl(finalUrl) : null;
+        if (!tag) {
+          const html = await res.text().catch(() => '');
+          tag = parseTagFromReleaseBody(html);
+        }
+      }
+      if (!tag) {
+        const atomRes = await this.fetcher(GITHUB_RELEASES_ATOM_URL, {
+          method: 'GET',
+          headers: {
+            Accept: 'application/atom+xml, application/xml, text/xml',
+            'User-Agent': `MoveBit/${this.currentVersion}`
+          },
+          signal: controller.signal
+        });
+        if (atomRes.ok) {
+          const xml = await atomRes.text().catch(() => '');
+          tag = parseTagFromReleaseBody(xml);
+          finalUrl = '';
+        }
+      }
       if (!tag) return null;
       const latestVersion = normalizeVersion(tag);
       if (!parseSemver(latestVersion)) return null;
       const hasUpdate = compareSemver(latestVersion, this.currentVersion) > 0;
-      const releaseUrl = isAllowedExternalUrl(res.url)
-        ? res.url
-        : `${GITHUB_RELEASES_URL}/tag/${encodeURIComponent(tag)}`;
+      const releaseUrl =
+        finalUrl && isAllowedExternalUrl(finalUrl)
+          ? finalUrl
+          : `${GITHUB_RELEASES_URL}/tag/${encodeURIComponent(tag)}`;
 
       return {
         status: hasUpdate ? 'update-available' : 'up-to-date',

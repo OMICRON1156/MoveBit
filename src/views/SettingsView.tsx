@@ -281,7 +281,11 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
         setFormError(res.summary);
         triggerShake();
         setRevealFilterAllSeq((n) => n + 1);
-        onToast('动作单组数量请填写 1 至 200 的整数');
+        onToast(
+          settings.cameraEnabled === false
+            ? '动作倒计时请填写 1 至 200 的整数'
+            : '动作单组数量请填写 1 至 200 的整数'
+        );
         window.setTimeout(() => focusFirstInvalidField(res.firstErrorKey), 40);
         return;
       }

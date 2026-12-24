@@ -31,6 +31,7 @@ export interface ScheduleDraft {
 }
 
 export interface LibraryDraft {
+  mode: 'camera' | 'countdown';
   silentJumpMode: boolean;
   items: Record<string, { enabled: boolean; target: string }>;
 }
@@ -74,12 +75,17 @@ export function makeScheduleDraft(s: SettingsConfig): ScheduleDraft {
 }
 
 export function makeLibraryDraft(s: SettingsConfig): LibraryDraft {
+  const mode: 'camera' | 'countdown' = s.cameraEnabled === false ? 'countdown' : 'camera';
   const resolved = resolveExercises(s);
   const items: Record<string, { enabled: boolean; target: string }> = {};
   for (const ex of resolved) {
-    items[ex.id] = { enabled: ex.enabled, target: String(ex.target) };
+    items[ex.id] = {
+      enabled: ex.enabled,
+      target: String(mode === 'countdown' ? ex.countdownSec : ex.target)
+    };
   }
   return {
+    mode,
     silentJumpMode: s.silentJumpMode,
     items
   };
@@ -277,20 +283,34 @@ export function validateLibraryDraft(
 ): ValidationOutcome<Partial<SettingsConfig>> {
   const errors: FieldErrorMap = {};
   const nextOverrides: SettingsConfig['exerciseOverrides'] = {};
+  const isCountdown = draft.mode === 'countdown';
 
   for (const ex of resolved) {
-    const draftItem = draft.items[ex.id] || { enabled: ex.enabled, target: String(ex.target) };
+    const fallbackVal = isCountdown ? ex.countdownSec : ex.target;
+    const draftItem = draft.items[ex.id] || { enabled: ex.enabled, target: String(fallbackVal) };
+    const fieldLabel = isCountdown ? `${ex.name}倒计时` : `${ex.name}单组数量`;
+    const buildOverride = (enabled: boolean, val: number) => {
+      if (isCountdown) {
+        return ex.mode === 'hold'
+          ? { enabled, target: val, countdownSec: val }
+          : { enabled, target: ex.target, countdownSec: val };
+      }
+      return ex.mode === 'hold'
+        ? { enabled, target: val, countdownSec: val }
+        : { enabled, target: val, countdownSec: ex.countdownSec };
+    };
+
     if (draftItem.enabled) {
-      const parsed = parseIntField(draftItem.target, 1, 200, `${ex.name}单组数量`);
+      const parsed = parseIntField(draftItem.target, 1, 200, fieldLabel);
       if (!parsed.ok) {
         errors[ex.id] = parsed.error;
       } else {
-        nextOverrides[ex.id] = { enabled: true, target: parsed.value };
+        nextOverrides[ex.id] = buildOverride(true, parsed.value);
       }
     } else {
-      const fallbackTarget = Math.max(1, Math.min(200, Math.round(ex.target)));
-      const parsed = parseIntField(draftItem.target, 1, 200, `${ex.name}单组数量`);
-      nextOverrides[ex.id] = { enabled: false, target: parsed.ok ? parsed.value : fallbackTarget };
+      const safeFallback = Math.max(1, Math.min(200, Math.round(fallbackVal)));
+      const parsed = parseIntField(draftItem.target, 1, 200, fieldLabel);
+      nextOverrides[ex.id] = buildOverride(false, parsed.ok ? parsed.value : safeFallback);
     }
   }
 

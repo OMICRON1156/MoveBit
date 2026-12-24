@@ -22,6 +22,11 @@ const FIGURE_COLOR_OPTIONS: SegmentOption<'theme' | 'custom'>[] = [
   { value: 'custom', label: '自定义色' }
 ];
 
+const HAND_COLOR_OPTIONS: SegmentOption<'apricot' | 'theme'>[] = [
+  { value: 'apricot', label: '暖杏手模' },
+  { value: 'theme', label: '主题色手模' }
+];
+
 const SliderRow: React.FC<{
   label: string;
   min: number;
@@ -137,7 +142,7 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
         />
       </SettingRow>
 
-      <SettingRow title="全局同步主色调" desc="5 套互不重合色系，联动看板、图表、热力图与磨砂亚克力示范人物" wrap>
+      <SettingRow title="全局同步主色调" desc="5 套互不重合色系，联动看板、图表、热力图与 3D 示范小人" wrap>
         <SlidingSegment
           value={appearance.accentPreset}
           options={paletteOptions}
@@ -215,9 +220,9 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
           }}
         >
           <div>
-            <strong style={{ fontSize: 13.5, display: 'block' }}>示范小人亚克力材质</strong>
+            <strong style={{ fontSize: 13.5, display: 'block' }}>示范小人与手模外观</strong>
             <span style={{ fontSize: 12, color: 'var(--text-tertiary)' }}>
-              独立调节各部位磨砂通透浓度，支持跟随主题或自选小人配色
+              支持跟随主题色或自选小豆子配色，并可切换手部特写的肤色与主题色质感
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
@@ -241,42 +246,30 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
                 />
               </label>
             )}
+            <SlidingSegment
+              value={figAc.handColorMode === 'theme' ? 'theme' : 'apricot'}
+              options={HAND_COLOR_OPTIONS}
+              className="s-seg"
+              outerG2="12"
+              pillG2="9"
+              ariaLabel="手部特写配色"
+              onChange={(handColorMode) => updateFigureAcrylic({ handColorMode })}
+            />
           </div>
         </div>
 
-        <div className="set-fig-grid">
-          <div className="set-fig-stage" data-g2="14">
-            <ExerciseFigureSvg exerciseId="arm_cross_stretch" height={160} frameless interactive />
+        <div className="set-fig-duo">
+          <div className="set-fig-card">
+            <div className="set-fig-stage" data-g2="14">
+              <ExerciseFigureSvg exerciseId="arm_cross_stretch" height={172} frameless interactive />
+            </div>
+            <span className="set-fig-cap">全身示范（可拖动旋转 双击复位）</span>
           </div>
-          <div className="set-fig-sliders">
-            <SliderRow
-              label="头部乳白浓度"
-              min={15}
-              max={95}
-              pctValue={Math.round(figAc.headOpacity * 100)}
-              onChangePct={(p) => updateFigureAcrylic({ headOpacity: p / 100 })}
-            />
-            <SliderRow
-              label="躯干与手掌浓度"
-              min={15}
-              max={95}
-              pctValue={Math.round(figAc.torsoOpacity * 100)}
-              onChangePct={(p) => updateFigureAcrylic({ torsoOpacity: p / 100 })}
-            />
-            <SliderRow
-              label="四肢与指节浓度"
-              min={15}
-              max={95}
-              pctValue={Math.round(figAc.limbsOpacity * 100)}
-              onChangePct={(p) => updateFigureAcrylic({ limbsOpacity: p / 100 })}
-            />
-            <SliderRow
-              label="凳面与底盘浓度"
-              min={10}
-              max={85}
-              pctValue={Math.round(figAc.propsOpacity * 100)}
-              onChangePct={(p) => updateFigureAcrylic({ propsOpacity: p / 100 })}
-            />
+          <div className="set-fig-card">
+            <div className="set-fig-stage" data-g2="14">
+              <ExerciseFigureSvg exerciseId="gesture_six_spiral" height={172} frameless interactive />
+            </div>
+            <span className="set-fig-cap">手腕活络特写（W3C 极简手模）</span>
           </div>
         </div>
       </div>

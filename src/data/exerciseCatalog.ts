@@ -9,6 +9,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '颈部左右慢转头',
     mode: 'reps',
     defaultTarget: 12,
+    defaultCountdownSec: 40,
     unit: '次',
     met: 1.6,
     estimatedSecPerSet: 48,
@@ -22,6 +23,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '颈部左右侧屈',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.6,
     estimatedSecPerSet: 36,
@@ -43,6 +45,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '轻柔仰头舒颈',
     mode: 'hold',
     defaultTarget: 20,
+    defaultCountdownSec: 20,
     unit: '秒',
     met: 1.5,
     estimatedSecPerSet: 26,
@@ -56,6 +59,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '放松耸肩沉肩',
     mode: 'reps',
     defaultTarget: 14,
+    defaultCountdownSec: 35,
     unit: '次',
     met: 1.9,
     estimatedSecPerSet: 42,
@@ -69,6 +73,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '双肩柔和绕环',
     mode: 'reps',
     defaultTarget: 16,
+    defaultCountdownSec: 40,
     unit: '圈',
     met: 2.0,
     estimatedSecPerSet: 48,
@@ -90,6 +95,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '坐姿扩胸开背',
     mode: 'hold',
     defaultTarget: 25,
+    defaultCountdownSec: 25,
     unit: '秒',
     met: 1.8,
     estimatedSecPerSet: 32,
@@ -103,6 +109,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '双手上举伸懒腰',
     mode: 'hold',
     defaultTarget: 25,
+    defaultCountdownSec: 25,
     unit: '秒',
     met: 1.8,
     estimatedSecPerSet: 32,
@@ -116,6 +123,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '坐姿左右侧拉',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.9,
     estimatedSecPerSet: 38,
@@ -139,6 +147,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '手臂交叉拉伸',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.7,
     estimatedSecPerSet: 38,
@@ -160,6 +169,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '过头肱三拉伸',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.7,
     estimatedSecPerSet: 38,
@@ -181,6 +191,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '小臂屈伸拉伸',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.6,
     estimatedSecPerSet: 38,
@@ -202,6 +213,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '上背部推掌拉伸',
     mode: 'hold',
     defaultTarget: 25,
+    defaultCountdownSec: 25,
     unit: '秒',
     met: 1.7,
     estimatedSecPerSet: 32,
@@ -215,6 +227,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '肩前侧展胸拉伸',
     mode: 'hold',
     defaultTarget: 25,
+    defaultCountdownSec: 25,
     unit: '秒',
     met: 1.7,
     estimatedSecPerSet: 32,
@@ -229,6 +242,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '摸肩侧扭拉伸',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.8,
     estimatedSecPerSet: 38,
@@ -252,6 +266,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '手腕左右偏摆',
     mode: 'reps',
     defaultTarget: 9,
+    defaultCountdownSec: 35,
     unit: '次',
     met: 1.5,
     estimatedSecPerSet: 45,
@@ -266,6 +281,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '手腕上下屈伸',
     mode: 'reps',
     defaultTarget: 9,
+    defaultCountdownSec: 35,
     unit: '次',
     met: 1.5,
     estimatedSecPerSet: 45,
@@ -280,6 +296,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '空掌找掌弓',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.4,
     estimatedSecPerSet: 36,
@@ -295,6 +312,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '收伞聚掌弓',
     mode: 'reps',
     defaultTarget: 9,
+    defaultCountdownSec: 30,
     unit: '次',
     met: 1.5,
     estimatedSecPerSet: 40,
@@ -309,6 +327,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '六字手势螺旋',
     mode: 'reps',
     defaultTarget: 9,
+    defaultCountdownSec: 40,
     unit: '次',
     met: 1.6,
     estimatedSecPerSet: 52,
@@ -323,6 +342,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '八字手势对抗',
     mode: 'hold',
     defaultTarget: 30,
+    defaultCountdownSec: 30,
     unit: '秒',
     met: 1.5,
     estimatedSecPerSet: 38,
@@ -345,6 +365,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '八字拇指环绕',
     mode: 'reps',
     defaultTarget: 18,
+    defaultCountdownSec: 40,
     unit: '圈',
     met: 1.5,
     estimatedSecPerSet: 56,
@@ -369,6 +390,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '徒手深蹲',
     mode: 'reps',
     defaultTarget: 36,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 5.5,
     estimatedSecPerSet: 110,
@@ -382,6 +404,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '开合跳 / 开合步',
     mode: 'reps',
     defaultTarget: 56,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 6.2,
     estimatedSecPerSet: 112,
@@ -395,6 +418,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿高抬腿',
     mode: 'reps',
     defaultTarget: 70,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 6.0,
     estimatedSecPerSet: 120,
@@ -408,6 +432,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿手臂大风车',
     mode: 'reps',
     defaultTarget: 40,
+    defaultCountdownSec: 60,
     unit: '圈',
     met: 3.4,
     estimatedSecPerSet: 100,
@@ -421,6 +446,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿前后弓步',
     mode: 'reps',
     defaultTarget: 32,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 5.0,
     estimatedSecPerSet: 115,
@@ -434,6 +460,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿侧向伸展',
     mode: 'hold',
     defaultTarget: 60,
+    defaultCountdownSec: 60,
     unit: '秒',
     met: 2.6,
     estimatedSecPerSet: 74,
@@ -455,6 +482,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿腰背转体',
     mode: 'reps',
     defaultTarget: 42,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 3.0,
     estimatedSecPerSet: 102,
@@ -468,6 +496,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿连续提踵',
     mode: 'reps',
     defaultTarget: 56,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 3.5,
     estimatedSecPerSet: 108,
@@ -481,6 +510,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿 W 字背部激活',
     mode: 'reps',
     defaultTarget: 40,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 3.2,
     estimatedSecPerSet: 105,
@@ -494,6 +524,7 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
     name: '站姿交叉肘触膝',
     mode: 'reps',
     defaultTarget: 48,
+    defaultCountdownSec: 60,
     unit: '次',
     met: 4.8,
     estimatedSecPerSet: 115,
@@ -505,15 +536,24 @@ export const EXERCISE_CATALOG: ExerciseDefinition[] = [
 export interface ResolvedExercise extends ExerciseDefinition {
   enabled: boolean;
   target: number;
+  countdownSec: number;
 }
 
 export function resolveExercises(settings: SettingsConfig): ResolvedExercise[] {
   return EXERCISE_CATALOG.map((ex) => {
     const ov = settings.exerciseOverrides?.[ex.id];
+    const target = ov?.target !== undefined ? ov.target : ex.defaultTarget;
+    const countdownSec =
+      ex.mode === 'hold'
+        ? target
+        : ov?.countdownSec !== undefined
+          ? ov.countdownSec
+          : ex.defaultCountdownSec;
     return {
       ...ex,
       enabled: ov?.enabled !== undefined ? ov.enabled : true,
-      target: ov?.target !== undefined ? ov.target : ex.defaultTarget
+      target,
+      countdownSec
     };
   });
 }
@@ -522,9 +562,17 @@ export function getExerciseById(id: string, settings?: SettingsConfig): Resolved
   const base = EXERCISE_CATALOG.find((e) => e.id === id);
   if (!base) return undefined;
   const ov = settings?.exerciseOverrides?.[id];
+  const target = ov?.target !== undefined ? ov.target : base.defaultTarget;
+  const countdownSec =
+    base.mode === 'hold'
+      ? target
+      : ov?.countdownSec !== undefined
+        ? ov.countdownSec
+        : base.defaultCountdownSec;
   return {
     ...base,
     enabled: ov?.enabled !== undefined ? ov.enabled : true,
-    target: ov?.target !== undefined ? ov.target : base.defaultTarget
+    target,
+    countdownSec
   };
 }

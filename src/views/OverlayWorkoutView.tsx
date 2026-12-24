@@ -38,19 +38,22 @@ type OverlayPhase = 'loading' | 'calibrate' | 'countdown' | 'active' | 'switchin
 const HOLD_GRACE_SEC = 1.2;
 
 export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings, history, accentColor }) => {
+  const isManualCountdown = settings.cameraEnabled === false;
   const [payload, setPayload] = useState<OverlayLaunchPayload | null>(null);
   const [phase, setPhase] = useState<OverlayPhase>('loading');
   const [privacy, setPrivacy] = useState<PrivacyMode>(settings.defaultPrivacy);
   const muted = !settings.soundEnabled;
   const [paused, setPaused] = useState(false);
-  const [cameraMode, setCameraMode] = useState<'camera' | 'fallback'>('camera');
+  const [cameraMode, setCameraMode] = useState<'camera' | 'fallback'>(isManualCountdown ? 'fallback' : 'camera');
   const [exIndex, setExIndex] = useState(0);
   const [stageIdx, setStageIdx] = useState<1 | 2>(1);
   const [switchingLeft, setSwitchingLeft] = useState(3);
   const [progressVal, setProgressVal] = useState(0); // reps or hold seconds
   const [restLeft, setRestLeft] = useState(settings.restBetweenSec);
   const [countdownNum, setCountdownNum] = useState(3);
-  const [liveHint, setLiveHint] = useState('正在准备本地识别引擎');
+  const [liveHint, setLiveHint] = useState(
+    isManualCountdown ? '纯倒计时跟练，跟随示范节奏完成' : '正在准备本地识别引擎'
+  );
   const [personMissing, setPersonMissing] = useState(false);
   const [escOpen, setEscOpen] = useState(false);
   const [nudgeDismissed, setNudgeDismissed] = useState(false);
@@ -149,8 +152,11 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
   }, []);
 
   const currentEx = exercises[exIndex] || exercises[0];
-  const hasSplit = Boolean(currentEx?.splitStages && currentEx.target >= 2);
-  const halfTarget = hasSplit && currentEx ? Math.max(1, Math.round(currentEx.target / 2)) : currentEx?.target || 1;
+  const isTimedMode = cameraMode === 'fallback';
+  const effectiveTarget = currentEx ? (isTimedMode ? currentEx.countdownSec : currentEx.target) : 1;
+  const isHoldOrCountdown = Boolean(currentEx && (isTimedMode || currentEx.mode === 'hold'));
+  const hasSplit = Boolean(currentEx?.splitStages && effectiveTarget >= 2);
+  const halfTarget = hasSplit && currentEx ? Math.max(1, Math.round(effectiveTarget / 2)) : effectiveTarget;
 
   const attachStreamToVideo = useCallback(async () => {
     const video = videoRef.current;
@@ -189,8 +195,16 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
     handRef.current?.dispose();
     handRef.current = null;
     clearSharedVisionFileset();
-    void import('../components/three3d/acrylicFigure/acrylicStudioPool').then((m) => m.disposeSharedAcrylicPool());
     audioCoach.stopSpeech();
+  }, []);
+
+  // Release shared 3D studio pool only when the overlay window truly unmounts
+  useEffect(() => {
+    return () => {
+      void import('../components/three3d/mascotStudio/mascotStudioPool').then((m) =>
+        m.disposeSharedMascotPool()
+      );
+    };
   }, []);
 
   const commitFinish = useCallback(
@@ -229,7 +243,10 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
       setProgressVal(0);
       setPersonMissing(false);
       setLiveHint(targetEx.cue);
-      if (targetEx.trackingMode === 'hand') {
+      if (isManualCountdown) {
+        evaluatorRef.current = null;
+        handEvaluatorRef.current = null;
+      } else if (targetEx.trackingMode === 'hand') {
         evaluatorRef.current = null;
         handEvaluatorRef.current = createHandExerciseEvaluator(targetEx.id, settings.strictness);
       } else {
@@ -242,11 +259,13 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
         );
       }
       setPhase('active');
-      void attachStreamToVideo();
+      if (!isManualCountdown) {
+        void attachStreamToVideo();
+      }
       audioCoach.playStartCue(!mutedRef.current, settings.soundProfile);
       audioCoach.speak(`开始，${targetEx.name}`, !mutedRef.current && settings.voiceEnabled);
     },
-    [exercises, settings.strictness, settings.silentJumpMode, settings.voiceEnabled, settings.soundProfile, attachStreamToVideo]
+    [exercises, isManualCountdown, settings.strictness, settings.silentJumpMode, settings.voiceEnabled, settings.soundProfile, attachStreamToVideo]
   );
 
   // Advance to next exercise or finish
@@ -319,6 +338,11 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
     startedAtRef.current = Date.now();
 
     const boot = async () => {
+      if (isManualCountdown) {
+        setCameraMode('fallback');
+        startExerciseAt(0);
+        return;
+      }
       try {
         // Request native 16:9 720p across all modes so macOS AVFoundation never synthesizes
         // a cropped visibleRect vs coded-size mismatch or falls back to a narrow 4:3 sensor crop.
@@ -610,37 +634,40 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
     beginSwitchStage
   ]);
 
-  // No-camera Fallback Timed Guided Follow-Along Loop (also respects bilateral split switching!)
+  // Pure Countdown & No-Camera Fallback Loop (1s crisp tick for all 31 exercises, respects bilateral split switching)
   useEffect(() => {
     if (cameraMode !== 'fallback' || phase !== 'active' || !currentEx) return;
-    const stepMs = currentEx.mode === 'hold' ? 1000 : 2400;
-    const splitActive = Boolean(currentEx.splitStages && currentEx.target >= 2);
-    const stageCap = splitActive && stageIdx === 1 ? Math.max(1, Math.round(currentEx.target / 2)) : currentEx.target;
+    const totalSec = Math.max(1, currentEx.countdownSec);
+    const splitActive = Boolean(currentEx.splitStages && totalSec >= 2);
+    const stageCap = splitActive && stageIdx === 1 ? Math.max(1, Math.round(totalSec / 2)) : totalSec;
+    const repsPerSec = currentEx.mode === 'hold' ? 1 : currentEx.target / totalSec;
 
     const id = window.setInterval(() => {
       if (pausedRef.current) return;
-      const dtSec = stepMs / 1000;
-      partSecRef.current[currentEx.part] = (partSecRef.current[currentEx.part] || 0) + dtSec;
-      kcalAccRef.current += (currentEx.met * settings.weightKg * dtSec) / 3600;
+      partSecRef.current[currentEx.part] = (partSecRef.current[currentEx.part] || 0) + 1;
+      kcalAccRef.current += (currentEx.met * settings.weightKg) / 3600;
       const next = Math.min(stageCap, progressRef.current + 1);
+      const gainedSec = Math.max(0, next - progressRef.current);
       progressRef.current = next;
-      completedRepsRef.current += 1;
+      completedRepsRef.current += gainedSec * repsPerSec;
       setProgressVal(next);
-      if (next >= currentEx.target) {
+      if (next >= totalSec) {
         window.clearInterval(id);
         advanceExercise(true);
       } else if (splitActive && stageIdxRef.current === 1 && next >= stageCap) {
         window.clearInterval(id);
         beginSwitchStage();
-      } else if (currentEx.mode === 'hold') {
-        const rem = stageCap - next;
-        if (rem <= 3 && rem >= 1) audioCoach.playTick(!mutedRef.current, rem);
       } else {
-        audioCoach.playRepDing(!mutedRef.current, next / currentEx.target, settings.soundProfile);
+        const rem = stageCap - next;
+        if (rem <= 3 && rem >= 1) {
+          audioCoach.playTick(!mutedRef.current, rem);
+        } else if (next % 10 === 0) {
+          audioCoach.playTick(!mutedRef.current);
+        }
       }
-    }, stepMs);
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [cameraMode, phase, currentEx, stageIdx, settings.weightKg, settings.soundProfile, advanceExercise, beginSwitchStage]);
+  }, [cameraMode, phase, currentEx, stageIdx, settings.weightKg, advanceExercise, beginSwitchStage]);
 
   // Bilateral / Directional Side-Switch Buffer Countdown (e.g. 3s to switch left -> right calmly)
   useEffect(() => {
@@ -738,22 +765,25 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
       enterSecondStage();
       return;
     }
-    const splitActive = Boolean(currentEx.splitStages && currentEx.target >= 2);
-    const stageCap = splitActive && stageIdx === 1 ? halfTarget : currentEx.target;
-    const step = currentEx.mode === 'hold' ? 5 : 1;
+    const splitActive = Boolean(currentEx.splitStages && effectiveTarget >= 2);
+    const stageCap = splitActive && stageIdx === 1 ? halfTarget : effectiveTarget;
+    const step = isHoldOrCountdown ? 5 : 1;
     const next = Math.min(stageCap, progressRef.current + step);
     const gained = Math.max(0, next - progressRef.current);
     progressRef.current = next;
-    completedRepsRef.current += gained;
+    const repGain = isTimedMode && currentEx.mode === 'reps'
+      ? gained * (currentEx.target / Math.max(1, currentEx.countdownSec))
+      : gained;
+    completedRepsRef.current += repGain;
     partSecRef.current[currentEx.part] = (partSecRef.current[currentEx.part] || 0) + Math.max(2, gained);
     kcalAccRef.current += estimateKcal(currentEx.met, settings.weightKg, Math.max(2, gained)) || 0.2;
     setProgressVal(next);
-    if (next >= currentEx.target) {
+    if (next >= effectiveTarget) {
       advanceExercise(true);
     } else if (splitActive && stageIdx === 1 && next >= stageCap) {
       beginSwitchStage();
     } else {
-      audioCoach.playRepDing(!mutedRef.current, next / currentEx.target, settings.soundProfile);
+      audioCoach.playRepDing(!mutedRef.current, next / Math.max(1, effectiveTarget), settings.soundProfile);
     }
   };
 
@@ -827,18 +857,17 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
   const stageTotal = hasSplit
     ? stageIdx === 1
       ? halfTarget
-      : Math.max(1, currentEx.target - halfTarget)
-    : Math.max(1, currentEx.target);
+      : Math.max(1, effectiveTarget - halfTarget)
+    : Math.max(1, effectiveTarget);
   const stageDone = hasSplit
     ? stageIdx === 1
       ? Math.min(halfTarget, progressVal)
       : Math.max(0, progressVal - halfTarget)
     : progressVal;
 
-  const pct =
-    currentEx.mode === 'hold'
-      ? Math.round((stageDone / stageTotal) * 100)
-      : Math.round((progressVal / Math.max(1, currentEx.target)) * 100);
+  const pct = isHoldOrCountdown
+    ? Math.round((stageDone / stageTotal) * 100)
+    : Math.round((progressVal / Math.max(1, effectiveTarget)) * 100);
 
   const activeStageLabel = hasSplit && currentEx.splitStages
     ? stageIdx === 1
@@ -846,15 +875,13 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
       : currentEx.splitStages.secondLabel
     : null;
 
-  const ringLabel =
-    currentEx.mode === 'hold'
-      ? `${Math.max(0, Math.ceil(stageTotal - stageDone))}s`
-      : `${Math.floor(progressVal)}/${currentEx.target}`;
+  const ringLabel = isHoldOrCountdown
+    ? `${Math.max(0, Math.ceil(stageTotal - stageDone))}s`
+    : `${Math.floor(progressVal)}/${effectiveTarget}`;
 
-  const ringSublabel =
-    currentEx.mode === 'hold'
-      ? activeStageLabel || '剩余拉伸'
-      : activeStageLabel || currentEx.unit;
+  const ringSublabel = isHoldOrCountdown
+    ? activeStageLabel || (isTimedMode ? '剩余倒计时' : '剩余拉伸')
+    : activeStageLabel || currentEx.unit;
 
   const demoPhaseRange: [number, number] | undefined =
     hasSplit && currentEx.splitStages?.phaseSync
@@ -885,16 +912,18 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
 
       {!isHudOnly && cameraMode === 'fallback' && !isResting && !isSwitching && (
         <div className="hud-fallback-backdrop">
-          <div style={{ width: 236, maxWidth: '64vw' }}>
+          <div style={{ width: 296, maxWidth: '68vw' }}>
             <ExerciseFigureSvg
               exerciseId={currentEx.id}
-              height={208}
+              height={252}
               phaseRange={demoPhaseRange}
               g2Radius="16"
               g2Stroke="rgba(255, 255, 255, 0.12)"
             />
           </div>
-          <div style={{ marginTop: 12, fontSize: 13.5, color: 'var(--text-secondary)' }}>无镜头倒计时跟练模式</div>
+          <div style={{ marginTop: 12, fontSize: 13.5, color: 'var(--text-secondary)' }}>
+            {isManualCountdown ? '纯倒计时跟练模式' : '无镜头自动切换为倒计时跟练'}
+          </div>
         </div>
       )}
 
@@ -1027,7 +1056,9 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
                           : currentEx.trackingMode === 'hand'
                             ? '手势识别中'
                             : '本地识别中'
-                        : '倒计时跟练'}
+                        : isManualCountdown
+                          ? '纯倒计时跟练'
+                          : '倒计时跟练'}
                     </span>
                   </span>
                   {cameraMode === 'camera' && !isHudOnly && (
@@ -1061,7 +1092,7 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
                       data-g2-stroke="rgba(255, 255, 255, 0.12)"
                       onClick={handleManualIncrement}
                     >
-                      {currentEx.mode === 'hold' ? '手动 +5 秒' : '手动 +1'}
+                      {isTimedMode ? '快进 5 秒' : currentEx.mode === 'hold' ? '手动 +5 秒' : '手动 +1'}
                     </button>
                   </div>
                 </div>
@@ -1137,7 +1168,14 @@ export const OverlayWorkoutView: React.FC<OverlayWorkoutViewProps> = ({ settings
                     {payload.tier === 'macro' ? '站立锻炼' : '轻放松'} {exIndex + 1}/{exercises.length}
                   </span>
                   <span className="hud-pod-part">
-                    {currentEx.part} / {activeStageLabel ? `${activeStageLabel} ${stageIdx}/2` : currentEx.mode === 'reps' ? '计次动作' : '拉伸计时'}
+                    {currentEx.part} /{' '}
+                    {activeStageLabel
+                      ? `${activeStageLabel} ${stageIdx}/2`
+                      : isTimedMode
+                        ? '倒计时跟练'
+                        : currentEx.mode === 'reps'
+                          ? '计次动作'
+                          : '拉伸计时'}
                   </span>
                 </div>
                 <div className="hud-pod-title">{currentEx.name}</div>

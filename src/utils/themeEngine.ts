@@ -295,6 +295,7 @@ export function buildThemeStyleVars(
   return {
     '--accent': scheme.accent,
     '--figure-accent': figAccentHex,
+    '--figure-hand-mode': figAcrylic.handColorMode === 'theme' ? 'theme' : 'apricot',
     '--figure-head-opacity': figHeadOpacity.toFixed(2),
     '--figure-torso-opacity': figTorsoOpacity.toFixed(2),
     '--figure-limbs-opacity': figLimbsOpacity.toFixed(2),

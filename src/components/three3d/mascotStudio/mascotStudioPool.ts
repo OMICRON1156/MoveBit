@@ -1,20 +1,19 @@
 import * as THREE from 'three';
 import {
-  createA1AcrylicMaterials,
-  createAcrylicStudioEnv,
-  DEFAULT_ACRYLIC_CONC,
-  disposeAcrylicTextureCaches,
-  type A1AcrylicMaterials,
-  type AcrylicPartConc,
-  type AcrylicSceneHandle,
-  type AcrylicThemeMode,
-} from './acrylicMaterials';
-import { disposeSharedBodyGeometries } from './acrylicBodyRig';
-import { disposeSharedFootGeometries } from './acrylicFootRig';
-import { disposeSharedHandGeometries } from './acrylicHandRig';
-import { createAcrylicExerciseScene } from './acrylicSceneFactory';
+  createStudioEnv,
+  disposeStudioTemplates,
+  getLoadedTemplatesSync,
+  preloadStudioTemplates,
+  setupStudioLights,
+  type HandColorMode,
+  type LoadedGltfTemplates,
+  type StudioSceneHandle,
+  type StudioThemeMode,
+} from './mascotMaterials';
+import { createMascotBodyExerciseScene } from './mascotBodyChoreography';
+import { createWebXRHandExerciseScene, isWebXRHandExercise } from './webxrHandChoreography';
 
-export interface AcrylicViewportOptions {
+export interface MascotViewportOptions {
   interactive?: boolean;
   showGuides?: boolean;
   enableShadows?: boolean;
@@ -25,8 +24,8 @@ interface RegisteredViewport {
   canvas: HTMLCanvasElement;
   ctx2d: CanvasRenderingContext2D | null;
   exerciseId: string;
-  options: Required<AcrylicViewportOptions>;
-  handle: AcrylicSceneHandle | null;
+  options: Required<MascotViewportOptions>;
+  handle: StudioSceneHandle | null;
   visible: boolean;
   dirty: boolean;
   cleanupEvents?: () => void;
@@ -35,34 +34,17 @@ interface RegisteredViewport {
 const DEFAULT_PHASE_RANGE: [number, number] = [0, 1];
 const BASE_BUF = 256;
 
-function parseConcVar(raw: string, fallback: number, min: number, max: number): number {
-  const n = Number.parseFloat(raw);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.max(min, Math.min(max, n));
-}
-
-function concEqual(a: AcrylicPartConc, b: AcrylicPartConc): boolean {
-  return (
-    Math.abs(a.head - b.head) < 0.004 &&
-    Math.abs(a.torso - b.torso) < 0.004 &&
-    Math.abs(a.limbs - b.limbs) < 0.004 &&
-    Math.abs(a.props - b.props) < 0.004
-  );
-}
-
 /**
- * Ultra-Lean Single-WebGL-Context Shared Offscreen A1 Frosted Acrylic Renderer Pool.
- * - Shares ONE single A1AcrylicMaterials bundle (5 materials total) and ONE geometry set per rig family
- * - Lazy-creates scenes ONLY when thumbnails scroll into view via IntersectionObserver, and evicts
- *   off-screen thumbnail scenes + 2D backing stores immediately to keep GPU/RAM minimal
- * - Shrinks offscreen framebuffer back to 256x256 after large modals/HUD close
- * - Automatically tears down WebGL context, PMREM env & shared geometries when idle or hidden
+ * Ultra-Lean Single-WebGL-Context Offscreen Studio Renderer Pool for MoveBit's
+ * Quaternius Platformer Mascot (CC0) + W3C WebXR Minimalist Matte Hand (MIT).
+ * - Shares ONE WebGLRenderer, ONE PMREM studio environment, and ONE cached GLB geometry set
+ * - Lazy-instantiates scenes via IntersectionObserver and immediately evicts off-screen thumbnails
+ * - Auto-shrinks offscreen framebuffer after large workout overlays close
+ * - Tears down WebGL context, PMREM env, and GLB templates when window hides to tray or sits idle
  */
-export class AcrylicStudioPool {
+export class MascotStudioPool {
   private renderer: THREE.WebGLRenderer | null = null;
   private envTexture: THREE.Texture | null = null;
-  private sharedMats: A1AcrylicMaterials | null = null;
-  private envMode: AcrylicThemeMode = 'dark';
   private bufW = 0;
   private bufH = 0;
   private viewports = new Map<HTMLCanvasElement, RegisteredViewport>();
@@ -74,8 +56,9 @@ export class AcrylicStudioPool {
   private lastRenderMs = 0;
   private lastThemeCheckMs = 0;
   private currentAccentHex = '#F26D7D';
-  private currentMode: AcrylicThemeMode = 'dark';
-  private currentConc: AcrylicPartConc = { ...DEFAULT_ACRYLIC_CONC };
+  private currentMode: StudioThemeMode = 'dark';
+  private currentHandColor: HandColorMode = 'apricot';
+  private templatesLoading = false;
   private onVisibilityChange: () => void;
   private onPageHide: () => void;
 
@@ -96,7 +79,6 @@ export class AcrylicStudioPool {
               vp.dirty = true;
               wokeAny = true;
             } else if (!vp.options.interactive && !vp.options.enableShadows) {
-              // Evict offscreen library thumbnails immediately to release scene & 2D Skia surface RAM
               if (vp.handle) {
                 vp.handle.dispose();
                 vp.handle = null;
@@ -108,6 +90,7 @@ export class AcrylicStudioPool {
             }
           }
           if (wokeAny && !document.hidden) {
+            this.ensureTemplatesLoaded();
             this.ensureLoop();
           }
         },
@@ -125,6 +108,7 @@ export class AcrylicStudioPool {
       } else {
         this.clearHiddenSuspend();
         if (this.viewports.size > 0) {
+          this.ensureTemplatesLoaded();
           this.ensureLoop();
         }
       }
@@ -138,6 +122,25 @@ export class AcrylicStudioPool {
     window.addEventListener('pagehide', this.onPageHide);
   }
 
+  private ensureTemplatesLoaded(): void {
+    if (getLoadedTemplatesSync() || this.templatesLoading) return;
+    this.templatesLoading = true;
+    void preloadStudioTemplates()
+      .then(() => {
+        this.templatesLoading = false;
+        for (const vp of this.viewports.values()) {
+          if (vp.visible) vp.dirty = true;
+        }
+        if (this.viewports.size > 0 && !document.hidden) {
+          this.ensureLoop();
+        }
+      })
+      .catch((err) => {
+        this.templatesLoading = false;
+        console.error('[MascotStudioPool] Failed to load 3D GLB assets:', err);
+      });
+  }
+
   private ensureGpuResources(): void {
     if (!this.renderer) {
       const renderer = new THREE.WebGLRenderer({
@@ -149,47 +152,56 @@ export class AcrylicStudioPool {
       renderer.setSize(BASE_BUF, BASE_BUF, false);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.05;
+      renderer.toneMappingExposure = 1.06;
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.autoClear = false;
       this.renderer = renderer;
       this.bufW = BASE_BUF;
       this.bufH = BASE_BUF;
-      this.envMode = this.currentMode;
-      this.envTexture = createAcrylicStudioEnv(renderer, this.currentMode);
+      this.envTexture = createStudioEnv(renderer);
     }
+  }
 
-    if (!this.sharedMats) {
-      this.sharedMats = createA1AcrylicMaterials(this.currentAccentHex, this.currentMode, this.currentConc);
+  private createSceneForExercise(
+    exerciseId: string,
+    templates: LoadedGltfTemplates,
+    enableShadows: boolean,
+  ): StudioSceneHandle {
+    const env = this.envTexture!;
+    if (isWebXRHandExercise(exerciseId)) {
+      return createWebXRHandExerciseScene(
+        exerciseId,
+        templates,
+        env,
+        this.currentAccentHex,
+        this.currentMode,
+        this.currentHandColor,
+        enableShadows,
+        setupStudioLights,
+      );
     }
-
-    if (!this.envTexture || this.envMode !== this.currentMode) {
-      this.envTexture?.dispose();
-      this.envMode = this.currentMode;
-      this.envTexture = createAcrylicStudioEnv(this.renderer, this.currentMode);
-      for (const vp of this.viewports.values()) {
-        if (vp.handle) {
-          vp.handle.scene.environment = this.envTexture;
-          vp.dirty = true;
-        }
-      }
-    }
+    return createMascotBodyExerciseScene(
+      exerciseId,
+      templates.mascot,
+      env,
+      this.currentAccentHex,
+      this.currentMode,
+      enableShadows,
+      setupStudioLights,
+    );
   }
 
   private ensureViewportHandle(vp: RegisteredViewport): void {
     if (vp.handle) return;
+    const templates = getLoadedTemplatesSync();
+    if (!templates) {
+      this.ensureTemplatesLoaded();
+      return;
+    }
     this.ensureGpuResources();
-    if (!this.envTexture || !this.sharedMats) return;
-    vp.handle = createAcrylicExerciseScene(
-      vp.exerciseId,
-      this.envTexture,
-      this.currentAccentHex,
-      this.currentMode,
-      this.currentConc,
-      vp.options.enableShadows,
-      this.sharedMats,
-    );
+    if (!this.envTexture) return;
+    vp.handle = this.createSceneForExercise(vp.exerciseId, templates, vp.options.enableShadows);
     vp.handle.setShowGuides(vp.options.showGuides);
     vp.dirty = true;
   }
@@ -205,18 +217,11 @@ export class AcrylicStudioPool {
         vp.handle = null;
       }
     }
-    if (this.sharedMats) {
-      this.sharedMats.dispose();
-      this.sharedMats = null;
-    }
-    disposeSharedBodyGeometries();
-    disposeSharedHandGeometries();
-    disposeSharedFootGeometries();
     if (this.envTexture) {
       this.envTexture.dispose();
       this.envTexture = null;
     }
-    disposeAcrylicTextureCaches();
+    disposeStudioTemplates();
     if (this.renderer) {
       try {
         this.renderer.renderLists.dispose();
@@ -272,7 +277,7 @@ export class AcrylicStudioPool {
     this.idleDisposeTimer = window.setTimeout(() => {
       this.idleDisposeTimer = null;
       if (this.viewports.size === 0) {
-        disposeSharedAcrylicPool();
+        disposeSharedMascotPool();
       }
     }, 1500);
   }
@@ -284,10 +289,10 @@ export class AcrylicStudioPool {
     }
   }
 
-  private readDomTheme(): { accentHex: string; mode: AcrylicThemeMode; conc: AcrylicPartConc } {
+  private readDomTheme(): { accentHex: string; mode: StudioThemeMode; handColor: HandColorMode } {
     const rootEl = document.querySelector<HTMLElement>('.movebit-root') || document.documentElement;
     const rawTheme = rootEl.getAttribute('data-theme');
-    const mode: AcrylicThemeMode = rawTheme === 'dark' ? 'dark' : 'light';
+    const mode: StudioThemeMode = rawTheme === 'dark' ? 'dark' : 'light';
     const cs = getComputedStyle(rootEl);
     const rawFigAccent = cs.getPropertyValue('--figure-accent').trim();
     const rawAccent = cs.getPropertyValue('--accent').trim();
@@ -297,41 +302,23 @@ export class AcrylicStudioPool {
     const accentHex = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hexCandidate)
       ? hexCandidate
       : '#F26D7D';
-
-    const conc: AcrylicPartConc = {
-      head: parseConcVar(cs.getPropertyValue('--figure-head-opacity').trim(), DEFAULT_ACRYLIC_CONC.head, 0.15, 0.95),
-      torso: parseConcVar(cs.getPropertyValue('--figure-torso-opacity').trim(), DEFAULT_ACRYLIC_CONC.torso, 0.15, 0.95),
-      limbs: parseConcVar(cs.getPropertyValue('--figure-limbs-opacity').trim(), DEFAULT_ACRYLIC_CONC.limbs, 0.15, 0.95),
-      props: parseConcVar(cs.getPropertyValue('--figure-props-opacity').trim(), DEFAULT_ACRYLIC_CONC.props, 0.10, 0.85),
-    };
-    return { accentHex, mode, conc };
+    const rawHandMode = cs.getPropertyValue('--figure-hand-mode').trim();
+    const handColor: HandColorMode = rawHandMode === 'theme' ? 'theme' : 'apricot';
+    return { accentHex, mode, handColor };
   }
 
   public syncThemeFromDom(force = false): void {
-    const { accentHex, mode, conc } = this.readDomTheme();
-    const modeChanged = mode !== this.currentMode;
-    if (!force && !modeChanged && accentHex === this.currentAccentHex && concEqual(conc, this.currentConc)) {
+    const { accentHex, mode, handColor } = this.readDomTheme();
+    if (!force && mode === this.currentMode && accentHex === this.currentAccentHex && handColor === this.currentHandColor) {
       return;
     }
     this.currentAccentHex = accentHex;
     this.currentMode = mode;
-    this.currentConc = conc;
-
-    if (modeChanged && this.renderer) {
-      this.envTexture?.dispose();
-      this.envMode = mode;
-      this.envTexture = createAcrylicStudioEnv(this.renderer, mode);
-    }
-
-    // Update ONE shared material bundle in O(1) for all scenes!
-    this.sharedMats?.applyTheme(accentHex, mode, conc);
+    this.currentHandColor = handColor;
 
     for (const vp of this.viewports.values()) {
       if (vp.handle) {
-        if (this.envTexture && vp.handle.scene.environment !== this.envTexture) {
-          vp.handle.scene.environment = this.envTexture;
-        }
-        vp.handle.applyTheme(accentHex, mode, conc);
+        vp.handle.applyTheme(accentHex, mode, handColor);
         vp.dirty = true;
       }
     }
@@ -340,14 +327,15 @@ export class AcrylicStudioPool {
   public register(
     canvas: HTMLCanvasElement,
     exerciseId: string,
-    options: AcrylicViewportOptions = {},
+    options: MascotViewportOptions = {},
   ): void {
     this.clearIdleDispose();
     this.clearHiddenSuspend();
     this.unregister(canvas, false);
     this.syncThemeFromDom();
+    this.ensureTemplatesLoaded();
 
-    const normalized: Required<AcrylicViewportOptions> = {
+    const normalized: Required<MascotViewportOptions> = {
       interactive: Boolean(options.interactive),
       showGuides: options.showGuides !== false,
       enableShadows: options.enableShadows !== undefined ? options.enableShadows : Boolean(options.interactive),
@@ -484,6 +472,11 @@ export class AcrylicStudioPool {
       this.syncThemeFromDom();
     }
 
+    if (!getLoadedTemplatesSync()) {
+      this.ensureTemplatesLoaded();
+      return;
+    }
+
     this.ensureGpuResources();
     const renderer = this.renderer;
     if (!renderer) return;
@@ -581,16 +574,16 @@ export class AcrylicStudioPool {
   }
 }
 
-let sharedPool: AcrylicStudioPool | null = null;
+let sharedPool: MascotStudioPool | null = null;
 
-export function getSharedAcrylicPool(): AcrylicStudioPool {
+export function getSharedMascotPool(): MascotStudioPool {
   if (!sharedPool) {
-    sharedPool = new AcrylicStudioPool();
+    sharedPool = new MascotStudioPool();
   }
   return sharedPool;
 }
 
-export function disposeSharedAcrylicPool(): void {
+export function disposeSharedMascotPool(): void {
   if (sharedPool) {
     sharedPool.dispose();
     sharedPool = null;

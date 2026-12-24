@@ -40,6 +40,7 @@ export interface ThemeAcrylicConfig {
 export interface FigureAcrylicConfig {
   colorMode: 'theme' | 'custom';
   customColor: string;
+  handColorMode?: 'apricot' | 'theme';
   headOpacity: number;
   torsoOpacity: number;
   limbsOpacity: number;
@@ -60,6 +61,7 @@ export interface AppearanceConfig {
 export interface ExerciseOverride {
   enabled?: boolean;
   target?: number;
+  countdownSec?: number;
 }
 
 export interface SettingsConfig {
@@ -91,6 +93,7 @@ export interface SettingsConfig {
   silentJumpMode: boolean;
   exerciseOverrides: Record<string, ExerciseOverride>;
 
+  cameraEnabled: boolean;
   cameraId: string;
   defaultPrivacy: PrivacyMode;
   workoutDisplayMode: WorkoutDisplayMode;
@@ -161,6 +164,7 @@ export interface OverlayLaunchPayload {
 export const DEFAULT_FIGURE_ACRYLIC: FigureAcrylicConfig = {
   colorMode: 'theme',
   customColor: '#F26D7D',
+  handColorMode: 'apricot',
   headOpacity: 0.35,
   torsoOpacity: 0.72,
   limbsOpacity: 0.48,
@@ -237,6 +241,7 @@ export const DEFAULT_SETTINGS: SettingsConfig = {
   silentJumpMode: true,
   exerciseOverrides: {},
 
+  cameraEnabled: true,
   cameraId: '',
   defaultPrivacy: 'live',
   workoutDisplayMode: 'fullscreen',
@@ -315,6 +320,7 @@ export function sanitizeAppearance(raw: unknown): AppearanceConfig {
   const figureAcrylic: FigureAcrylicConfig = {
     colorMode: rawFig.colorMode === 'custom' ? 'custom' : 'theme',
     customColor: validHex(rawFig.customColor, DEFAULT_FIGURE_ACRYLIC.customColor),
+    handColorMode: rawFig.handColorMode === 'theme' ? 'theme' : 'apricot',
     headOpacity: clamp(rawFig.headOpacity, 0.15, 0.95, DEFAULT_FIGURE_ACRYLIC.headOpacity),
     torsoOpacity: clamp(rawFig.torsoOpacity, 0.15, 0.95, DEFAULT_FIGURE_ACRYLIC.torsoOpacity),
     limbsOpacity: clamp(rawFig.limbsOpacity, 0.15, 0.95, DEFAULT_FIGURE_ACRYLIC.limbsOpacity),
@@ -379,6 +385,9 @@ export function sanitizeSettings(raw: unknown): SettingsConfig {
         ...(typeof ov.enabled === 'boolean' ? { enabled: ov.enabled } : {}),
         ...(typeof ov.target === 'number' && Number.isFinite(ov.target)
           ? { target: clamp(Math.round(ov.target), 1, 200, 10) }
+          : {}),
+        ...(typeof ov.countdownSec === 'number' && Number.isFinite(ov.countdownSec)
+          ? { countdownSec: clamp(Math.round(ov.countdownSec), 1, 200, 30) }
           : {})
       };
     }
@@ -405,6 +414,7 @@ export function sanitizeSettings(raw: unknown): SettingsConfig {
     idleResetMin: clampInt(obj.idleResetMin, 1, 200, DEFAULT_SETTINGS.idleResetMin),
     postMeetingBufferMin: clampInt(obj.postMeetingBufferMin, 0, 200, DEFAULT_SETTINGS.postMeetingBufferMin),
     weightKg: clampInt(obj.weightKg, 30, 200, DEFAULT_SETTINGS.weightKg),
+    cameraEnabled: typeof obj.cameraEnabled === 'boolean' ? obj.cameraEnabled : DEFAULT_SETTINGS.cameraEnabled,
     nativeNotificationsEnabled:
       typeof obj.nativeNotificationsEnabled === 'boolean'
         ? obj.nativeNotificationsEnabled

@@ -3,6 +3,13 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { app, ipcMain, nativeTheme, net, Notification, powerMonitor, protocol, session, shell } from 'electron';
 import { ConfigStore } from './configStore';
+import {
+  ProtocolActionDeduplicator,
+  buildActionProtocolUrl,
+  buildWindowsToastXml,
+  parseProtocolAction,
+  type ToastActionItem
+} from './notificationProtocol';
 import { createPlatformAdapter, resolveAppDataDir } from './platform';
 import type { PlatformAdapter } from './platform/types';
 import { BreakScheduler, formatDateKey } from './scheduler';
@@ -66,6 +73,14 @@ let passiveToastTimer: NodeJS.Timeout | null = null;
 let externalIconPngPath = '';
 let externalIconIcoPath = '';
 let notificationRegistered = false;
+const activeNotifications = new Set<Notification>();
+const protocolDeduper = new ProtocolActionDeduplicator();
+let reminderSeq = 0;
+
+function nextReminderId(): string {
+  reminderSeq += 1;
+  return `${Date.now().toString(36)}-${reminderSeq}`;
+}
 
 function resolveDataDir(): string {
   return resolveAppDataDir({
@@ -150,15 +165,6 @@ function clearPendingReminderTimers(): void {
   }
 }
 
-function escapeXml(raw: string): string {
-  return raw
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
-}
-
 function toFileUri(filePath: string): string {
   return `file:///${encodeURI(filePath.replace(/\\/g, '/'))}`;
 }
@@ -193,7 +199,9 @@ function launchWorkoutOverlay(tier: ExerciseTier, customExerciseIds?: string[], 
   clearPendingReminderTimers();
   windowManager.closePreAlert();
   scheduler.setInSession(true);
-  void platform?.ensureCameraPermission();
+  if (configStore?.getSettings().cameraEnabled !== false) {
+    void platform?.ensureCameraPermission();
+  }
   windowManager.showOverlay({
     tier,
     customExerciseIds,
@@ -206,8 +214,18 @@ interface NativeToastOptions {
   title: string;
   body: string;
   launchUrl?: string;
-  actions?: Array<{ label: string; protocolUrl: string }>;
+  actions?: ToastActionItem[];
   onClick?: () => void;
+}
+
+function trackNotification(n: Notification): void {
+  activeNotifications.add(n);
+  const cleanup = () => {
+    activeNotifications.delete(n);
+  };
+  n.once('close', cleanup);
+  n.once('failed', cleanup);
+  setTimeout(cleanup, 90_000).unref?.();
 }
 
 function sendNativeToast(opts: NativeToastOptions): boolean {
@@ -223,32 +241,21 @@ function sendNativeToast(opts: NativeToastOptions): boolean {
 
   if (canUseProtocolXml) {
     try {
-      const logoNode = fs.existsSync(iconPng)
-        ? `<image placement="appLogoOverride" hint-crop="circle" src="${escapeXml(toFileUri(iconPng))}" />`
-        : '';
-      const actionsXml =
-        opts.actions && opts.actions.length > 0
-          ? `<actions>${opts.actions
-              .map(
-                (a) =>
-                  `<action content="${escapeXml(a.label)}" arguments="${escapeXml(a.protocolUrl)}" activationType="protocol" />`
-              )
-              .join('')}</actions>`
-          : '';
-      const audioXml = soundEnabled ? '' : '<audio silent="true" />';
-      const launchAttr = opts.launchUrl
-        ? ` launch="${escapeXml(opts.launchUrl)}" activationType="protocol"`
-        : '';
-      const toastXml =
-        `<toast${launchAttr}>` +
-        `<visual><binding template="ToastGeneric">${logoNode}` +
-        `<text>${escapeXml(opts.title)}</text>` +
-        `<text>${escapeXml(opts.body)}</text>` +
-        `</binding></visual>` +
-        `${actionsXml}${audioXml}</toast>`;
+      const toastXml = buildWindowsToastXml({
+        title: opts.title,
+        body: opts.body,
+        iconFileUri: fs.existsSync(iconPng) ? toFileUri(iconPng) : undefined,
+        launchUrl: opts.launchUrl,
+        actions: opts.actions,
+        silent: !soundEnabled
+      });
 
+      // CRITICAL: Do NOT attach n.on('click') when using Windows toastXml with protocol actions.
+      // Electron's Windows Notification emits 'click' for ANY toast activation (including clicking
+      // the "稍后 10 分钟" action button), which would hijack snooze clicks into launching workouts.
+      // All body & button clicks route cleanly and exclusively via movebit:// protocol activation.
       const n = new Notification({ toastXml });
-      if (opts.onClick) n.on('click', opts.onClick);
+      trackNotification(n);
       n.show();
       return true;
     } catch (err) {
@@ -257,13 +264,28 @@ function sendNativeToast(opts: NativeToastOptions): boolean {
   }
 
   try {
+    const macActions =
+      process.platform === 'darwin' && opts.actions && opts.actions.length > 0
+        ? opts.actions.map((a) => ({ type: 'button' as const, text: a.label }))
+        : undefined;
     const n = new Notification({
       title: opts.title,
       body: opts.body,
       icon: fs.existsSync(iconPng) ? iconPng : undefined,
-      silent: !soundEnabled
+      silent: !soundEnabled,
+      ...(macActions ? { actions: macActions } : {})
     });
     if (opts.onClick) n.on('click', opts.onClick);
+    if (macActions && opts.actions) {
+      const actionList = opts.actions;
+      n.on('action', (_event, index) => {
+        const picked = actionList[index];
+        if (picked?.protocolUrl) {
+          handleProtocolArgs([picked.protocolUrl]);
+        }
+      });
+    }
+    trackNotification(n);
     n.show();
     return true;
   } catch (err) {
@@ -290,22 +312,31 @@ function triggerBreakReminder(tier: ExerciseTier, snoozeStreak: number): void {
         ? `已连续推迟 ${snoozeStreak} 次，点击开始片刻活动，缓解肩颈疲劳。`
         : '工作辛苦了，点击开始本次活动，或选择稍后提醒。';
 
+    const rid = nextReminderId();
+    protocolDeduper.markReminderIssued(rid);
+    const startUrl = buildActionProtocolUrl('start', { tier, rid });
+    const snoozeUrl = buildActionProtocolUrl('snooze', { tier, min: snoozeMin, rid });
+
     const shown = sendNativeToast({
       title,
       body,
-      launchUrl: `movebit://action?cmd=start&tier=${tier}`,
+      launchUrl: startUrl,
       actions: [
-        { label: '立刻开始', protocolUrl: `movebit://action?cmd=start&tier=${tier}` },
-        { label: `稍后 ${snoozeMin} 分钟`, protocolUrl: `movebit://action?cmd=snooze&tier=${tier}&min=${snoozeMin}` }
+        { label: '立刻开始', protocolUrl: startUrl },
+        { label: `稍后 ${snoozeMin} 分钟`, protocolUrl: snoozeUrl }
       ],
-      onClick: () => launchWorkoutOverlay(tier)
+      onClick: () => {
+        if (protocolDeduper.claim(rid)) {
+          launchWorkoutOverlay(tier);
+        }
+      }
     });
 
     if (shown) {
       if (isAutoOverlay) {
         pendingOverlayTimer = setTimeout(() => {
           pendingOverlayTimer = null;
-          windowManager.showOverlay({ tier, snoozeStreak, autoStarted: true });
+          launchWorkoutOverlay(tier, undefined, true);
         }, 10000);
       } else {
         // Native-only mode: release session lock if user ignores notification after 60s
@@ -323,30 +354,28 @@ function triggerBreakReminder(tier: ExerciseTier, snoozeStreak: number): void {
 }
 
 function handleProtocolArgs(argv: string[]): boolean {
-  const urlArg = argv.find((a) => typeof a === 'string' && a.toLowerCase().startsWith('movebit://'));
-  if (!urlArg || !scheduler || !windowManager || !configStore) return false;
-  try {
-    const parsed = new URL(urlArg);
-    const cmd = parsed.searchParams.get('cmd') || '';
-    const tier: ExerciseTier = parsed.searchParams.get('tier') === 'macro' ? 'macro' : 'micro';
-    if (cmd === 'start') {
-      launchWorkoutOverlay(tier);
-      return true;
-    }
-    if (cmd === 'snooze') {
-      clearPendingReminderTimers();
-      windowManager.closePreAlert();
-      const mins = Number(parsed.searchParams.get('min')) || configStore.getSettings().defaultSnooze;
-      scheduler.snooze(tier, mins);
-      logReminderEvent(tier, 'snoozed', `已推迟 ${mins} 分钟`);
-      return true;
-    }
-    if (cmd === 'open') {
-      windowManager.showMainWindow('dashboard');
-      return true;
-    }
-  } catch (err) {
-    console.warn('[main] Ignored malformed protocol URL:', (err as Error).message);
+  if (!scheduler || !windowManager || !configStore) return false;
+  const action = parseProtocolAction(argv);
+  if (!action) return false;
+  if (action.cmd === 'open') {
+    windowManager.showMainWindow('dashboard');
+    return true;
+  }
+  if (!protocolDeduper.claim(action.rid)) {
+    return true;
+  }
+  if (action.cmd === 'start') {
+    launchWorkoutOverlay(action.tier);
+    return true;
+  }
+  if (action.cmd === 'snooze') {
+    clearPendingReminderTimers();
+    windowManager.closePreAlert();
+    windowManager.closeOverlay();
+    const mins = action.minutes || configStore.getSettings().defaultSnooze;
+    scheduler.snooze(action.tier, mins);
+    logReminderEvent(action.tier, 'snoozed', `已推迟 ${mins} 分钟`);
+    return true;
   }
   return false;
 }
@@ -527,10 +556,11 @@ function registerIpc(): void {
   });
 }
 
-app.whenReady().then(() => {
-  if (process.platform === 'win32') {
-    app.setAppUserModelId(APP_USER_MODEL_ID);
-  }
+if (gotLock) {
+  app.whenReady().then(() => {
+    if (process.platform === 'win32') {
+      app.setAppUserModelId(APP_USER_MODEL_ID);
+    }
 
   // Zero-copy streaming of offline MediaPipe WASM & model files via Chromium net.fetch
   protocol.handle('movebit-asset', async (request) => {
@@ -696,11 +726,12 @@ app.on('window-all-closed', () => {
   // Stay resident in system tray / menu bar unless quitting explicitly
 });
 
-app.on('before-quit', () => {
-  clearPendingReminderTimers();
-  if (tickInterval) clearInterval(tickInterval);
-  configStore?.stopWatching();
-  trayManager?.destroy();
-  windowManager?.setQuitting(true);
-  windowManager?.destroyAll();
-});
+  app.on('before-quit', () => {
+    clearPendingReminderTimers();
+    if (tickInterval) clearInterval(tickInterval);
+    configStore?.stopWatching();
+    trayManager?.destroy();
+    windowManager?.setQuitting(true);
+    windowManager?.destroyAll();
+  });
+}

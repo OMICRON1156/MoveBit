@@ -3,6 +3,7 @@ import {
   UpdateChecker,
   compareSemver,
   isAllowedExternalUrl,
+  parseTagFromReleaseBody,
   parseTagFromReleaseUrl,
   pickRecommendedAssetName
 } from '../electron/updateChecker';
@@ -110,5 +111,60 @@ describe('UpdateChecker & GitHub Release Helpers', () => {
     const offlineRes = await offlineChecker.check(true);
     expect(offlineRes.status).toBe('error');
     expect(offlineRes.latestVersion).toBeNull();
+  });
+
+  it('extracts tags from HTML canonical link and Atom feed when Electron net.fetch returns empty res.url', async () => {
+    expect(
+      parseTagFromReleaseBody(
+        '<html><head><link rel="canonical" href="https://github.com/OMICRON1156/MoveBit/releases/tag/v0.4.5" /></head></html>'
+      )
+    ).toBe('v0.4.5');
+    expect(
+      parseTagFromReleaseBody(
+        '<feed><entry><link rel="alternate" type="text/html" href="https://github.com/OMICRON1156/MoveBit/releases/tag/v0.4.6"/></entry></feed>'
+      )
+    ).toBe('v0.4.6');
+
+    const htmlFallbackChecker = new UpdateChecker({
+      currentVersion: '0.3.2',
+      platform: 'win32',
+      arch: 'x64',
+      fetcher: async (url) => {
+        if (url.includes('api.github.com')) return new Response('rate limited', { status: 403 });
+        // Simulate Electron 35 net.fetch returning status 200 with empty res.url
+        const r = new Response(
+          '<link rel="canonical" href="https://github.com/OMICRON1156/MoveBit/releases/tag/v0.4.5" />',
+          { status: 200 }
+        );
+        Object.defineProperty(r, 'url', { value: '' });
+        return r;
+      }
+    });
+    const htmlRes = await htmlFallbackChecker.check(true);
+    expect(htmlRes.status).toBe('update-available');
+    expect(htmlRes.latestVersion).toBe('0.4.5');
+    expect(htmlRes.releaseUrl).toBe('https://github.com/OMICRON1156/MoveBit/releases/tag/v0.4.5');
+
+    const atomFallbackChecker = new UpdateChecker({
+      currentVersion: '0.3.2',
+      platform: 'win32',
+      arch: 'x64',
+      fetcher: async (url) => {
+        if (url.includes('api.github.com')) return new Response('rate limited', { status: 403 });
+        if (url.endsWith('/latest')) {
+          const empty = new Response('<html>no tag here</html>', { status: 200 });
+          Object.defineProperty(empty, 'url', { value: '' });
+          return empty;
+        }
+        return new Response(
+          '<feed><entry><link href="https://github.com/OMICRON1156/MoveBit/releases/tag/v0.4.8"/></entry></feed>',
+          { status: 200 }
+        );
+      }
+    });
+    const atomRes = await atomFallbackChecker.check(true);
+    expect(atomRes.status).toBe('update-available');
+    expect(atomRes.latestVersion).toBe('0.4.8');
+    expect(atomRes.recommendedAssetName).toBe('MoveBit-0.4.8-win-x64-Setup.exe');
   });
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import type { AcrylicStudioPool } from './three3d/acrylicFigure/acrylicStudioPool';
+import type { MascotStudioPool } from './three3d/mascotStudio/mascotStudioPool';
 
 export interface ExerciseFigureSvgProps {
   exerciseId: string;
@@ -14,9 +14,11 @@ export interface ExerciseFigureSvgProps {
 }
 
 /**
- * Unified A1 Minimalist Frosted Acrylic 3D Exercise Demonstrator for ALL 31 MoveBit exercises.
- * Dynamically imports the Three.js studio pool on first mount so non-3D views (Dashboard,
- * Records, PreAlert, text-only Settings tabs) never parse or allocate Three.js in V8.
+ * Unified 3D Exercise Demonstrator for ALL 31 MoveBit exercises:
+ * - 24 seated & standing exercises -> Quaternius Platformer Mascot (CC0)
+ * - 7 wrist & hand care exercises -> W3C WebXR Minimalist Matte Hand (MIT)
+ * Dynamically imports the shared Three.js studio pool on first mount so non-3D views
+ * (Dashboard, Records, PreAlert, text-only Settings tabs) allocate zero WebGL/Three.js RAM.
  */
 export const ExerciseFigureSvg: React.FC<ExerciseFigureSvgProps> = ({
   exerciseId,
@@ -30,7 +32,7 @@ export const ExerciseFigureSvg: React.FC<ExerciseFigureSvgProps> = ({
   g2Stroke = 'var(--stroke-card)',
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const poolRef = useRef<AcrylicStudioPool | null>(null);
+  const poolRef = useRef<MascotStudioPool | null>(null);
   const enableOrbit = interactive !== undefined ? interactive : !frameless;
   const enableGuides = showGuides !== undefined ? showGuides : !frameless;
   const enableShadows = !frameless || enableOrbit;
@@ -44,9 +46,9 @@ export const ExerciseFigureSvg: React.FC<ExerciseFigureSvgProps> = ({
     if (!canvas) return;
     let cancelled = false;
 
-    void import('./three3d/acrylicFigure/acrylicStudioPool').then(({ getSharedAcrylicPool }) => {
+    void import('./three3d/mascotStudio/mascotStudioPool').then(({ getSharedMascotPool }) => {
       if (cancelled) return;
-      const pool = getSharedAcrylicPool();
+      const pool = getSharedMascotPool();
       poolRef.current = pool;
       pool.register(canvas, exerciseId, {
         interactive: enableOrbit,
